@@ -42,6 +42,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from zoneinfo import ZoneInfo
 
 from benin_communes import DEPARTEMENTS_COMMUNES, toutes_les_communes, commune_appartient_a
+import classement as classement_mois
 
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from config import Config
@@ -69,9 +70,14 @@ from models import (
     DocumentCertification,
     PushSubscription,
     User,
+    masquer_pseudo,
+    nouveau_code_public,
     UserSubscription,
     WalletTransaction,
     SignalementPartageur,
+    SaisonClassement,
+    ExclusionClassement,
+    ResultatClassement,
     WithdrawalRequest,
     ZonePartageur,
     db,
@@ -81,7 +87,7 @@ from fedapay_client import creer_transaction, generer_lien_paiement, verifier_tr
 
 import bleach
 from PIL import Image as PILImage
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy import func
 from werkzeug.security import generate_password_hash, check_password_hash
 from markupsafe import Markup, escape
@@ -542,7 +548,13 @@ def lire_jeton_reset(token):
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "http://127.0.0.1:5000")
 
 with app.app_context():
-    db.create_all()
+    try:
+        db.create_all()
+    except (IntegrityError, ProgrammingError):
+        # Deux processus démarrent ensemble sur PostgreSQL : l'autre vient de
+        # créer la même table. Un second passage ne crée que ce qui manque.
+        logger.warning("Création des tables : second passage.")
+        db.create_all()
 
 # 🆕 Migration légère : ajoute les colonnes manquantes sur une table déjà
 # existante. db.create_all() ne modifie jamais une table qui existe déjà,
@@ -634,6 +646,22 @@ with app.app_context():
     except Exception as e:
         db.session.rollback()
         logger.error("Erreur migration colonnes system_config : %s", e)
+
+# Réglages du classement. À faire ici et pas plus bas : le figement rétroactif
+# de reward_per_click_locked lit SystemConfig, donc toutes ses colonnes.
+with app.app_context():
+    from sqlalchemy import text
+    try:
+        for instruction in (
+            "ALTER TABLE system_config ADD COLUMN IF NOT EXISTS classement_jours_actifs_min INTEGER NOT NULL DEFAULT 10",
+            "ALTER TABLE system_config ADD COLUMN IF NOT EXISTS classement_participants_min INTEGER NOT NULL DEFAULT 5",
+            "ALTER TABLE system_config ADD COLUMN IF NOT EXISTS classement_lots_departement_max INTEGER NOT NULL DEFAULT 5",
+        ):
+            db.session.execute(text(instruction))
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        logger.error("Erreur migration réglages du classement : %s", e)
 
 
 # Migration legere : colonne ajoutee sur `campaigns` apres la creation de la
@@ -886,6 +914,84 @@ with app.app_context():
     except Exception as e:
         db.session.rollback()
         logger.error("Erreur migration users.profils : %s", e)
+
+
+# =========================================================================
+# MIGRATION : code public des comptes
+#
+# Le pseudo, tiré de l'adresse e-mail, n'est plus montré aux autres. Chaque
+# compte existant reçoit un code aléatoire. Le pseudo n'est ni modifié ni
+# supprimé : les anciens liens de parrainage continuent de fonctionner.
+# L'écriture est conditionnelle (code encore vide) : plusieurs processus
+# peuvent démarrer ensemble sans se gêner.
+# =========================================================================
+with app.app_context():
+    from sqlalchemy import text
+    try:
+        for instruction in (
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS code_public VARCHAR(12)",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS code_public_le TIMESTAMP",
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_users_code_public ON users (code_public)",
+        ):
+            db.session.execute(text(instruction))
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        logger.error("Erreur migration users.code_public : %s", e)
+
+
+def attribuer_codes_publics():
+    """Donne un code aux comptes qui n'en ont pas. Renvoie leur nombre."""
+    ids = [uid for (uid,) in db.session.query(User.id).filter(User.code_public.is_(None))]
+    if not ids:
+        return 0
+    pris = {code for (code,) in db.session.query(User.code_public).filter(User.code_public.isnot(None))}
+    maintenant, lot = datetime.utcnow(), []
+    for uid in ids:
+        code = nouveau_code_public()
+        while code in pris:
+            code = nouveau_code_public()
+        pris.add(code)
+        lot.append({"uid": uid, "code": code, "le": maintenant})
+    db.session.execute(text(
+        "UPDATE users SET code_public = :code, code_public_le = :le WHERE id = :uid AND code_public IS NULL"), lot)
+    db.session.commit()
+    return len(lot)
+
+
+# =========================================================================
+# MIGRATION : classement public du mois
+# La table des saisons est créée par db.create_all() ; les colonnes ajoutées
+# à des tables existantes ont besoin de leur ALTER TABLE.
+# =========================================================================
+with app.app_context():
+    from sqlalchemy import text
+    try:
+        for instruction in (
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS classement_visible BOOLEAN NOT NULL DEFAULT FALSE",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS classement_visible_le TIMESTAMP",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS nom_classement VARCHAR(20)",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS nom_classement_cle VARCHAR(40)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_users_nom_classement_cle ON users (nom_classement_cle)",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS commerce_visible BOOLEAN NOT NULL DEFAULT FALSE",
+        ):
+            db.session.execute(text(instruction))
+        db.session.commit()
+        logger.info("Migration classement vérifiée.")
+    except Exception as e:
+        db.session.rollback()
+        logger.error("Erreur migration classement : %s", e)
+
+# Après la dernière migration de la table users : le modèle doit être complet
+# pour pouvoir être interrogé.
+with app.app_context():
+    try:
+        nb_codes = attribuer_codes_publics()
+        if nb_codes:
+            logger.info("Code public attribué à %d compte(s).", nb_codes)
+    except Exception as e:
+        db.session.rollback()
+        logger.error("Erreur attribution des codes publics : %s", e)
 
 
 with app.app_context():
@@ -1953,6 +2059,17 @@ app.jinja_env.filters["heure_courte"] = heure_courte
 app.jinja_env.filters["jour_et_heure"] = jour_et_heure
 
 
+def nombre(valeur):
+    """1284 -> « 1 284 », avec l'espace fine insécable de la typographie française."""
+    try:
+        return f"{int(valeur):,}".replace(",", " ")
+    except (TypeError, ValueError):
+        return valeur
+
+
+app.jinja_env.filters["nombre"] = nombre
+
+
 
 # ==========================================
 # ROUTE : MES CAMPAGNES (ESPACE ANNONCEUR)
@@ -2141,7 +2258,9 @@ def campagne_partageurs(campaign_id):
             CampaignShare.created_at,
             CampaignShare.note_annonceur,
             CampaignShare.exclu,
-            User.pseudo
+            User.pseudo,
+            User.code_public,
+            User.code_public_le,
         )
         .join(User, User.id == CampaignShare.sharer_id)
         .filter(CampaignShare.campaign_id == campaign_id)
@@ -2200,7 +2319,11 @@ def campagne_partageurs(campaign_id):
         total = clics["whatsapp"] + clics["website"]
         partageurs.append({
             "share_id": s.id,
-            "pseudo": s.pseudo or "Partageur anonyme",
+            "pseudo": s.code_public or f"Partageur n° {s.sharer_id}",
+            # Partage antérieur au code : les messages déjà reçus portaient le
+            # pseudo, on en montre juste assez pour les reconnaître.
+            "ancien": masquer_pseudo(s.pseudo) if (s.code_public_le and s.created_at
+                                                   and s.created_at < s.code_public_le) else None,
             "clics_whatsapp": clics["whatsapp"],
             "clics_site": clics["website"],
             "total_clics": total,
@@ -2267,7 +2390,7 @@ def noter_partageur(share_id):
         share.note_annonceur = note
         share.note_annonceur_le = datetime.utcnow()
         db.session.commit()
-        pseudo = share.sharer.pseudo if share.sharer else "ce partageur"
+        pseudo = share.sharer.nom_pour_les_autres() if share.sharer else "ce partageur"
         if note == "aucun_contact":
             flash(f"Noté. {pseudo} ne verra plus vos prochaines campagnes.", "success")
         else:
@@ -2296,7 +2419,7 @@ def signaler_partageur(share_id):
     db.session.add(SignalementPartageur(campaign_share_id=share.id, annonceur_id=current_user.id, motif=motif))
     db.session.commit()
 
-    pseudo = share.sharer.pseudo if share.sharer else f"#{share.sharer_id}"
+    pseudo = f"{share.sharer.nom_pour_les_autres()} ({share.sharer.pseudo})" if share.sharer else f"#{share.sharer_id}"
     notifier_admins_avec_permission(
         "gerer_signalements",
         "Partageur signalé",
@@ -2906,7 +3029,8 @@ def admin_transactions_globales():
             db.or_(
                 WithdrawalRequest.payout_phone.ilike(terme),
                 User.email.ilike(terme),
-                User.pseudo.ilike(terme)
+                User.pseudo.ilike(terme),
+                User.code_public.ilike(terme)
             )
         )
 
@@ -3481,6 +3605,16 @@ def webhook_fedapay():
 
 
 
+def trouver_parrain(ref):
+    """Compte désigné par un lien de parrainage : code public, sinon pseudo ou
+    numéro de compte (liens partagés avant le code public)."""
+    ref = (ref or "").strip()[:60]
+    parrain = User.query.filter(User.code_public == ref.upper()).first() or User.query.filter(User.pseudo == ref).order_by(User.id).first()
+    if not parrain and ref.isascii() and ref.isdigit() and len(ref) <= 9:
+        parrain = db.session.get(User, int(ref))
+    return parrain
+
+
 @app.route("/")
 def index():
     # Capture du parrain des l'accueil, pour que le meme lien de parrainage
@@ -3492,12 +3626,7 @@ def index():
     # garde le comportement d'origine intact pour tous les autres.
     ref_param = request.args.get("ref")
     if ref_param:
-        if ref_param.isdigit():
-            referrer = User.query.filter(
-                (User.pseudo == ref_param) | (User.id == int(ref_param))
-            ).first()
-        else:
-            referrer = User.query.filter(User.pseudo == ref_param).first()
+        referrer = trouver_parrain(ref_param)
 
         if referrer:
             session["referrer_id"] = referrer.id
@@ -3515,7 +3644,24 @@ def index():
             return redirect(url_for("dashboard_partageur"))
     # Le simulateur doit annoncer les tarifs reellement appliques, pas des
     # valeurs figees dans le gabarit.
-    return render_template("index.html", config=SystemConfig.get_config())
+    return render_template("index.html", config=SystemConfig.get_config(), classement=_classement_accueil())
+
+
+def _classement_accueil():
+    """Podium du mois pour la page d'accueil. Rien tant qu'il n'y a pas trois
+    participants, et jamais d'erreur : l'accueil passe avant le classement."""
+    try:
+        courant = classement_mois.mois_courant()
+        donnees = classement_mois.classement_partageurs(*courant, taille=3)
+        if len(donnees["lignes"]) < 3:
+            return None
+        return {"lignes": donnees["lignes"], "total": donnees["total"],
+                "de_mois": classement_mois.de_mois(*courant),
+                "saison": classement_mois.saison(*courant)}
+    except Exception as e:
+        db.session.rollback()
+        logger.error("Classement indisponible sur l'accueil : %s", e)
+        return None
 
 
 @app.route("/a-propos")
@@ -3529,7 +3675,7 @@ def a_propos():
 # a la premiere connexion reste en place, elle pointe desormais ici.
 @app.route("/cgu")
 def cgu():
-    return render_template("cgu.html")
+    return render_template("cgu.html", config=SystemConfig.get_config())
 
 
 @app.route("/confidentialite")
@@ -3548,6 +3694,190 @@ def page_annonceurs():
 @app.route("/pour-les-partageurs")
 def page_partageurs():
     return render_template("partageurs.html", config=SystemConfig.get_config())
+
+
+# =========================================================================
+# CLASSEMENT PUBLIC DU MOIS
+# Les calculs sont dans classement.py. La page se rafraîchit seule toutes les
+# cinq minutes : le script de la page redemande /classement?fragment=1 et ne
+# remplace que le bloc du classement.
+# =========================================================================
+VUES_CLASSEMENT = ("benin", "departement", "revelation")
+
+
+@app.route("/classement")
+def page_classement():
+    courant = classement_mois.mois_courant()
+    demande = classement_mois.lire_cle_mois(request.args.get("mois"))
+    annee, mois = demande if (demande and demande <= courant) else courant
+    en_cours = (annee, mois) == courant
+    etat = classement_mois.etat_saison(annee, mois)
+
+    vue = request.args.get("vue", "benin")
+    if vue not in VUES_CLASSEMENT:
+        vue = "benin"
+    departements, par_defaut = classement_mois.departements_participants(annee, mois)
+    departement = ""
+    if vue == "departement":
+        departement = request.args.get("departement") or ""
+        if departement not in departements:
+            # Un partageur connecté tombe sur son propre département.
+            propre = classement_mois.departement_de(current_user.commune, current_user.province) \
+                if current_user.is_authenticated else ""
+            departement = propre if propre in departements else par_defaut
+
+    if vue == "departement" and not departement:
+        donnees = {"lignes": [], "total": 0}
+    else:
+        donnees = classement_mois.classement_partageurs(
+            annee, mois, departement=departement or None, revelation=(vue == "revelation"))
+
+    # Situation du lot de ce département, tant que le mois n'est pas publié.
+    lot_departement = None
+    saison = classement_mois.saison(annee, mois)
+    if departement and etat != "officiel" and saison and (saison.recompense_departement or "").strip():
+        etats, _ = classement_mois.etat_lots_departement(classement_mois.lignes_du_mois(annee, mois))
+        lot_departement = dict(etats[departement], texte=saison.recompense_departement.strip())
+
+    contexte = dict(
+        annee=annee, mois=mois, en_cours=en_cours, etat=etat,
+        cle_mois=classement_mois.cle_mois(annee, mois),
+        nom_mois=classement_mois.nom_du_mois(annee, mois),
+        de_mois=classement_mois.de_mois(annee, mois),
+        vue=vue, departement=departement, departements=departements, donnees=donnees,
+        lot_departement=lot_departement, dans_departement=classement_mois.DANS.get(departement, ""),
+        mis_a_jour=classement_mois.maintenant_benin(),
+    )
+    if request.args.get("fragment") == "1":
+        return render_template("_blocs/classement_direct.html", **contexte)
+
+    palmares = None
+    if en_cours:
+        precedent = classement_mois.mois_precedent(*courant)
+        top = classement_mois.classement_partageurs(*precedent, taille=3)["lignes"]
+        if top:
+            nouveaux = classement_mois.classement_partageurs(*precedent, revelation=True, taille=1)["lignes"]
+            palmares = {
+                "de_mois": classement_mois.de_mois(*precedent),
+                "cle_mois": classement_mois.cle_mois(*precedent),
+                "podium": top,
+                "revelation": nouveaux[0] if nouveaux else None,
+                "officiel": classement_mois.est_publie(*precedent),
+            }
+
+    participe = None
+    if current_user.is_authenticated and current_user.a_le_profil("partageur"):
+        participe = bool(current_user.classement_visible)
+
+    # Compte à rebours rendu côté serveur : la page est juste même sans script.
+    fin_saison = classement_mois.fin_de_saison_locale(annee, mois)
+    debut_saison = classement_mois.debut_de_saison_locale(annee, mois)
+    maintenant = classement_mois.maintenant_benin()
+    reste = max(0, int((fin_saison - maintenant).total_seconds()))
+    rebours = (
+        ("jours", "jours", reste // 86400),
+        ("heures", "heures", reste % 86400 // 3600),
+        ("minutes", "min", reste % 3600 // 60),
+        ("secondes", "s", reste % 60),
+    )
+    duree = (fin_saison - debut_saison).total_seconds()
+    avancement = min(100, max(0, round((maintenant - debut_saison).total_seconds() / duree * 100)))
+    dernier_jour = fin_saison - timedelta(days=1)
+
+    return render_template(
+        "classement.html",
+        **contexte,
+        rebours=rebours,
+        avancement=avancement,
+        fin_saison=fin_saison,
+        fin_saison_jour=f"{dernier_jour.day} {classement_mois.nom_du_mois(annee, mois)}",
+        date_resultats=f"3 {classement_mois.nom_du_mois(fin_saison.year, fin_saison.month)}",
+        palmares=palmares,
+        commerces=classement_mois.commerces_a_l_honneur(annee, mois),
+        saison=saison,
+        participe=participe,
+        config=SystemConfig.get_config(),
+    )
+
+
+@app.route("/classement/logo/<int:user_id>")
+def logo_commerce_classement(user_id):
+    """Logo d'un commerce affiché sur la page publique du classement.
+
+    /uploads exige une connexion et un droit sur le fichier. Ici, seul le logo
+    d'un commerce qui a accepté d'être montré, et qui est à l'honneur ce mois-ci
+    ou sur un mois publié, peut être lu sans compte."""
+    u = db.session.get(User, user_id)
+    if not u or not u.commerce_visible or u.is_disabled or not u.logo:
+        abort(404)
+    a_l_honneur = any(c["id"] == u.id for c in classement_mois.commerces_a_l_honneur(*classement_mois.mois_courant()))
+    if not a_l_honneur:
+        precedent = classement_mois.mois_precedent(*classement_mois.mois_courant())
+        a_l_honneur = any(c["id"] == u.id for c in classement_mois.commerces_a_l_honneur(*precedent)) or (
+            ResultatClassement.query.filter_by(user_id=u.id, categorie="commerce").first() is not None)
+    nom_fichier = os.path.basename(u.logo)
+    dossier = current_app.config["UPLOAD_FOLDER"]
+    if not a_l_honneur or not os.path.exists(os.path.join(dossier, nom_fichier)):
+        abort(404)
+    return send_from_directory(dossier, nom_fichier, max_age=300)
+
+
+@app.route("/classement/participation", methods=["POST"])
+@login_required
+@limiter.limit("20 per hour", methods=["POST"])
+def participation_classement():
+    """Entrer dans le classement des partageurs sous un nom choisi, changer ce
+    nom, ou se retirer."""
+    if not current_user.a_le_profil("partageur"):
+        abort(403)
+    destination = url_for("dashboard_partageur") + "#classement-du-mois"
+
+    if request.form.get("participer") != "1":
+        current_user.classement_visible = False
+        db.session.commit()
+        flash("Vous n'apparaissez plus dans le classement. Vous pouvez revenir quand vous voulez.", "info")
+        return redirect(destination)
+
+    nom, erreur = classement_mois.verifier_nom_public(request.form.get("nom_classement"), current_user)
+    if erreur:
+        flash(erreur, "warning")
+        return redirect(destination)
+    deja_present = current_user.classement_visible
+    current_user.nom_classement = nom
+    current_user.nom_classement_cle = classement_mois.cle_nom(nom)
+    current_user.classement_visible = True
+    if not deja_present:
+        current_user.classement_visible_le = datetime.utcnow()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Deux personnes ont choisi le même nom au même instant.
+        db.session.rollback()
+        flash("Ce nom vient d'être pris par un autre partageur, choisissez-en un autre.", "warning")
+        return redirect(destination)
+    classement_mois.vider_cache()
+    flash(f"Vous apparaissez dans le classement sous le nom « {nom} », avec votre commune principale, votre rang et vos clics validés.", "success")
+    return redirect(destination)
+
+
+@app.route("/classement/commerce", methods=["POST"])
+@login_required
+@limiter.limit("20 per hour", methods=["POST"])
+def participation_commerce():
+    """Un annonceur accepte, ou non, de figurer parmi les commerces à l'honneur."""
+    if not current_user.a_le_profil("annonceur"):
+        abort(403)
+    participer = request.form.get("participer") == "1"
+    if participer and not classement_mois.nom_commerce(current_user):
+        flash("Indiquez d'abord le nom de votre entreprise : c'est lui qui s'affiche.", "warning")
+        return redirect(url_for("dashboard_annonceur"))
+    current_user.commerce_visible = participer
+    db.session.commit()
+    if participer:
+        flash("Votre commerce peut maintenant être mis à l'honneur sur la page du classement.", "success")
+    else:
+        flash("Votre commerce n'apparaît plus sur la page du classement.", "info")
+    return redirect(url_for("dashboard_annonceur"))
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -3686,12 +4016,7 @@ def register(role):
     # =========================================================================
     ref_param = request.args.get("ref")
     if ref_param:
-        if ref_param.isdigit():
-            referrer = User.query.filter(
-                (User.pseudo == ref_param) | (User.id == int(ref_param))
-            ).first()
-        else:
-            referrer = User.query.filter(User.pseudo == ref_param).first()
+        referrer = trouver_parrain(ref_param)
 
         if referrer:
             session["referrer_id"] = referrer.id
@@ -3919,7 +4244,7 @@ def crediter_parrainage_partageur(parrain, filleul, ip_filleul):
         balance_after=parrain.wallet_balance,
         transaction_type="referral_reward",
         description=(
-            f"Parrainage partageur : inscription de {filleul.pseudo or filleul.email}"
+            f"Parrainage partageur : inscription de {filleul.nom_pour_les_autres()}"
         )
     ))
     envoyer_notification(
@@ -3927,7 +4252,7 @@ def crediter_parrainage_partageur(parrain, filleul, ip_filleul):
         "Gain de parrainage crédité 🎁",
         (
             f"Vous avez gagné {montant:.0f} FCFA suite à l'inscription de votre filleul "
-            f"{filleul.pseudo or filleul.email} sur Pubwek ! Ce montant a été ajouté à "
+            f"{filleul.nom_pour_les_autres()} sur Pubwek ! Ce montant a été ajouté à "
             f"votre portefeuille."
         ),
         category="success",
@@ -3973,8 +4298,19 @@ def dashboard_annonceur():
     )
     notifications_non_lues = Notification.query.filter_by(user_id=current_user.id, is_read=False).count()
 
+    # Un incident de calcul du classement ne doit pas bloquer le tableau de bord.
+    distinction = None
+    if current_user.commerce_visible:
+        try:
+            distinction = next((c["titre"] for c in classement_mois.commerces_a_l_honneur(*classement_mois.mois_courant())
+                                if c["id"] == current_user.id), None)
+        except Exception as e:
+            db.session.rollback()
+            logger.error("Commerces à l'honneur indisponibles : %s", e)
+
     return render_template(
         "dashboard_annonceur.html",
+        distinction=distinction,
         campaigns=campaigns,
         config=config,
         departements_communes=DEPARTEMENTS_COMMUNES,
@@ -4044,7 +4380,7 @@ def dashboard_partageur():
     # un annonceur OU un partageur. Les anciens liens déjà partagés
     # (vers /register/annonceur?ref=...) continuent de fonctionner
     # normalement, register() captant aussi le ref de son côté.
-    affiliate_link = url_for("index", ref=current_user.pseudo or current_user.id, _external=True)
+    affiliate_link = url_for("index", ref=current_user.code_public or current_user.id, _external=True)
 
     # =========================================================================
     # 🆕 NOTIFICATIONS DU PARTAGEUR
@@ -4149,6 +4485,19 @@ def dashboard_partageur():
             "statut_expire_le": mon_share.statut_expire_le() if mon_share else None,
         })
 
+    # Position dans le classement du mois. Un incident de calcul ne doit
+    # jamais empêcher le tableau de bord de s'afficher.
+    try:
+        annee_c, mois_c = classement_mois.mois_courant()
+        position_classement = classement_mois.position_partageur(current_user, annee_c, mois_c)
+        position_classement["de_mois"] = classement_mois.de_mois(annee_c, mois_c)
+        position_classement["au"] = classement_mois.maintenant_benin().strftime("%d/%m/%Y")
+        position_classement["participe"] = bool(current_user.classement_visible)
+    except Exception as e:
+        db.session.rollback()
+        logger.error("Classement indisponible sur le tableau de bord : %s", e)
+        position_classement = None
+
     return render_template(
         "dashboard_partageur.html",
         total_filleuls=total_filleuls,
@@ -4165,6 +4514,7 @@ def dashboard_partageur():
         zones_supplementaires=current_user.zones_supplementaires,
         zones_max=ZonePartageur.ZONES_MAX,
         departements_communes=DEPARTEMENTS_COMMUNES,
+        classement=position_classement,
     )
 
 
@@ -4183,12 +4533,12 @@ PAGES_ANNONCEUR = {
     "mes_transactions_pdf", "reclamer_remboursement",
     "update_name_ajax", "delete_logo_ajax", "delete_cover_ajax", "update_logo_ajax",
     "update_cover_ajax", "update_bio_ajax", "update_slogan_ajax",
-    "update_cover_position_ajax", "update_logo_position_ajax",
+    "update_cover_position_ajax", "update_logo_position_ajax", "participation_commerce",
 }
 PAGES_PARTAGEUR = {
     "dashboard_partageur", "ajouter_zone_partageur", "retirer_zone_partageur",
     "partager_campagne_partageur", "confirmer_republication", "instructions_partage",
-    "envoyer_preuve_partage",
+    "envoyer_preuve_partage", "participation_classement",
 }
 
 
@@ -4410,6 +4760,7 @@ def admin_suivi_campagne(campaign_id):
             CampaignShare.sharer_id,
             CampaignShare.created_at,
             User.pseudo,
+            User.code_public,
             User.email
         )
         .join(User, User.id == CampaignShare.sharer_id)
@@ -4456,6 +4807,7 @@ def admin_suivi_campagne(campaign_id):
             total_faux = c["whatsapp_faux"] + c["site_faux"]
             partageurs.append({
                 "pseudo": s.pseudo or "Partageur anonyme",
+                "code": s.code_public,
                 "email": s.email,
                 "clics_whatsapp_valides": c["whatsapp_valides"],
                 "clics_site_valides": c["site_valides"],
@@ -4483,6 +4835,7 @@ def admin_suivi_campagne(campaign_id):
             s = shares_par_id.get(c.campaign_share_id)
             clics_detail.append({
                 "pseudo": (s.pseudo or "Partageur anonyme") if s else "Inconnu",
+                "code": s.code_public if s else None,
                 "heure": heure_locale(c.clicked_at, "%d/%m/%Y %H:%M:%S") if c.clicked_at else "-",
                 "link_type": c.link_type,
                 "is_paid": c.is_paid,
@@ -4537,7 +4890,14 @@ def verifier_document(doc_uuid):
     integre = hmac.compare_digest(signature_attendue, certification.signature)
 
     titulaire = certification.user
-    nom_affiche = (titulaire.company_name or titulaire.pseudo or "Utilisateur Pubwek") if titulaire else "Utilisateur introuvable"
+    if not titulaire:
+        nom_affiche = "Utilisateur introuvable"
+    elif titulaire.company_name:
+        nom_affiche = html.unescape(titulaire.company_name)
+    else:
+        # Page publique : le reçu porte le pseudo complet, on n'en montre que
+        # de quoi vérifier que c'est bien le même.
+        nom_affiche = f"{titulaire.nom_pour_les_autres()} (pseudo {masquer_pseudo(titulaire.pseudo)})"
 
     libelles_type = {
         "retraits": "Fiche de retraits & mouvements de portefeuille",
@@ -4847,6 +5207,7 @@ def admin_utilisateurs():
             db.or_(
                 User.email.ilike(terme),
                 User.pseudo.ilike(terme),
+                User.code_public.ilike(terme),
                 User.company_name.ilike(terme),
             )
         )
@@ -5183,6 +5544,8 @@ def validate_campaign(campaign_id):
             # Recherche du parrain pour créditer son portefeuille
             parrain = db.session.get(User, annonceur.referrer_id)
             if parrain and gain_parrain > 0:
+                # Le parrain voit le nom du commerce, jamais le pseudo ni l'e-mail.
+                filleul_affiche = html.unescape(annonceur.company_name or "").strip() or annonceur.nom_pour_les_autres()
                 # 🆕 Crédit réel du portefeuille du parrain
                 parrain.wallet_balance = (parrain.wallet_balance or 0.0) + gain_parrain
                 db.session.add(WalletTransaction(
@@ -5190,7 +5553,7 @@ def validate_campaign(campaign_id):
                     amount=gain_parrain,
                     balance_after=parrain.wallet_balance,
                     transaction_type="referral_reward",
-                    description=f"Parrainage : première campagne validée de {annonceur.pseudo or annonceur.email} (campagne #{camp.id})"
+                    description=f"Parrainage : première campagne validée de {filleul_affiche} (campagne #{camp.id})"
                 ))
 
                 # 🆕 Notification au parrain
@@ -5199,7 +5562,7 @@ def validate_campaign(campaign_id):
                     "Gain de parrainage crédité",
                     (
                         f"Vous avez gagné {gain_parrain:.0f} FCFA suite au lancement de la première "
-                        f"campagne de votre filleul {annonceur.pseudo or annonceur.email} ! "
+                        f"campagne de votre filleul {filleul_affiche} ! "
                         f"Ce montant a été ajouté à votre portefeuille."
                     ),
                     category="success",
@@ -6909,7 +7272,7 @@ def tracking_redirect_whatsapp(token):
 
     # bleach a transformé & en &amp; à la création : on remet le vrai texte
     nom_offre = html.unescape(camp.promotion_detail or camp.promotion_type or "votre offre")
-    pseudo_partageur = (share.sharer.pseudo if share.sharer else None) or "inconnu"
+    pseudo_partageur = share.sharer.nom_pour_les_autres() if share.sharer else "inconnu"
 
     message = (
         "Bonjour,\n"
@@ -7853,6 +8216,290 @@ def basculer_annonce(annonce_id):
 
 
 # ==========================================
+# CLASSEMENT DU MOIS : récompenses, mises à l'écart, résultats officiels
+#
+# Tant qu'un mois n'est pas publié, son classement est recalculé sur les
+# clics. La publication fige les places dans resultats_classement : les
+# récompenses et les mises à l'écart de ce mois ne se modifient plus.
+# ==========================================
+CHAMPS_RECOMPENSES = (
+    ("recompense_premier", "1re place au Bénin"),
+    ("recompense_podium", "2e et 3e places"),
+    ("recompense_departement", "Chaque département qualifié"),
+    ("recompense_revelation", "Révélation du mois"),
+    ("recompense_commerces", "Commerces à l'honneur"),
+)
+
+
+def _mois_admin(texte):
+    """Mois demandé par l'admin : du passé jusqu'au mois prochain, dont les
+    récompenses peuvent être préparées à l'avance."""
+    courant = classement_mois.mois_courant()
+    demande = classement_mois.lire_cle_mois(texte)
+    return demande if demande and demande <= classement_mois.mois_suivant(*courant) else courant
+
+
+def _retour_admin_classement(annee, mois):
+    return redirect(url_for("admin_classement", mois=classement_mois.cle_mois(annee, mois)))
+
+
+def _saison_modifiable(annee, mois):
+    """La saison du mois, créée au besoin, ou None si elle est déjà publiée."""
+    s = classement_mois.saison(annee, mois)
+    if s and s.resultats_publies_le:
+        flash("Les résultats de ce mois sont publiés : ils ne se modifient plus.", "warning")
+        return None
+    if not s:
+        s = SaisonClassement(mois=classement_mois.cle_mois(annee, mois))
+        db.session.add(s)
+        db.session.flush()
+    return s
+
+
+@app.route("/admin/classement")
+@login_required
+def admin_classement():
+    verifier_droits_admin("gerer_classement")
+    annee, mois = _mois_admin(request.args.get("mois"))
+    cle = classement_mois.cle_mois(annee, mois)
+    courant = classement_mois.mois_courant()
+    a_venir = (annee, mois) > courant
+
+    liste, m = [], classement_mois.mois_suivant(*courant)
+    for _ in range(8):
+        liste.append((classement_mois.cle_mois(*m), classement_mois.nom_du_mois(*m, avec_annee=True)))
+        m = classement_mois.mois_precedent(*m)
+    if cle not in dict(liste):
+        liste.append((cle, classement_mois.nom_du_mois(annee, mois, avec_annee=True)))
+
+    publie = classement_mois.est_publie(annee, mois)
+    lignes, places, resultats, etats_lots = [], [], [], {}
+    if publie:
+        resultats = ResultatClassement.query.filter_by(mois=cle).order_by(ResultatClassement.id).all()
+    elif not a_venir:
+        toutes = classement_mois.lignes_du_mois(annee, mois, frais=True)
+        lignes = toutes[:50]
+        etats_lots, _ = classement_mois.etat_lots_departement(toutes)
+        etats_lots = {d: e for d, e in etats_lots.items() if e["nombre"]}
+        places = classement_mois.preparer_resultats(annee, mois)
+
+    exclusions = ExclusionClassement.query.filter_by(mois=cle).order_by(ExclusionClassement.created_at.desc()).all()
+    ids = {l["id"] for l in lignes} | {e.user_id for e in exclusions} | {p["user_id"] for p in places} \
+        | {r.user_id for r in resultats if r.user_id}
+    comptes = {u.id: u for u in User.query.filter(User.id.in_(ids))} if ids else {}
+
+    # Signaux utiles avant d'écarter quelqu'un ou de publier.
+    signalements = {}
+    if lignes:
+        signalements = dict(
+            db.session.query(CampaignShare.sharer_id, db.func.count(SignalementPartageur.id))
+            .join(SignalementPartageur, SignalementPartageur.campaign_share_id == CampaignShare.id)
+            .filter(CampaignShare.sharer_id.in_([l["id"] for l in lignes]),
+                    SignalementPartageur.statut == "en_attente")
+            .group_by(CampaignShare.sharer_id).all())
+
+    return render_template(
+        "admin_classement.html",
+        annee=annee, mois=mois, cle=cle, mois_liste=liste, a_venir=a_venir, publie=publie,
+        termine=classement_mois.mois_termine(annee, mois),
+        etat=None if a_venir else classement_mois.etat_saison(annee, mois),
+        nom_mois=classement_mois.nom_du_mois(annee, mois, avec_annee=True),
+        de_mois=classement_mois.de_mois(annee, mois),
+        saison=classement_mois.saison(annee, mois),
+        champs=CHAMPS_RECOMPENSES,
+        lignes=lignes, places=places, exclusions=exclusions, comptes=comptes, signalements=signalements,
+        gagnants=[p for p in places if p["recompense"]],
+        resultats=resultats,
+        recompenses=[r for r in resultats if r.recompense],
+        libelle_place=classement_mois.libelle_place,
+        etats_lots=etats_lots,
+        lots_max=classement_mois.maximum_de_lots(classement_mois.saison(annee, mois)),
+        nom_commerce=classement_mois.nom_commerce,
+        config=SystemConfig.get_config(),
+    )
+
+
+@app.route("/admin/classement/recompenses", methods=["POST"])
+@login_required
+def admin_classement_recompenses():
+    verifier_droits_admin("gerer_classement")
+    annee, mois = _mois_admin(request.form.get("mois"))
+    s = _saison_modifiable(annee, mois)
+    if s:
+        for champ, _libelle in CHAMPS_RECOMPENSES:
+            setattr(s, champ, " ".join((request.form.get(champ) or "").split())[:160] or None)
+        db.session.commit()
+        logger.info("[CLASSEMENT] Récompenses de %s modifiées par admin id=%d", s.mois, current_user.id)
+        flash("Récompenses enregistrées. Un champ vide n'est pas affiché sur la page.", "success")
+    return _retour_admin_classement(annee, mois)
+
+
+@app.route("/admin/classement/reglages", methods=["POST"])
+@login_required
+def admin_classement_reglages():
+    verifier_droits_admin("gerer_classement")
+    annee, mois = _mois_admin(request.form.get("mois"))
+    valeurs = {}
+    for champ, colonne, mini, maxi in (("jours_min", "classement_jours_actifs_min", 0, 28),
+                                       ("participants_min", "classement_participants_min", 1, 100),
+                                       ("lots_max", "classement_lots_departement_max", 0, 12)):
+        valeur = request.form.get(champ, type=int)
+        if valeur is None or not mini <= valeur <= maxi:
+            flash("Réglage refusé : 0 à 28 jours actifs, 1 à 100 participants, 0 à 12 lots de département.", "danger")
+            return _retour_admin_classement(annee, mois)
+        valeurs[colonne] = valeur
+    config = SystemConfig.get_config()
+    for colonne, valeur in valeurs.items():
+        setattr(config, colonne, valeur)
+    db.session.commit()
+    logger.info("[CLASSEMENT] Réglages %s par admin id=%d", valeurs, current_user.id)
+    flash("Réglages enregistrés.", "success")
+    return _retour_admin_classement(annee, mois)
+
+
+@app.route("/admin/classement/ecarter", methods=["POST"])
+@login_required
+@limiter.limit("60 per hour")
+def admin_classement_ecarter():
+    verifier_droits_admin("gerer_classement")
+    annee, mois = _mois_admin(request.form.get("mois"))
+    u = db.session.get(User, request.form.get("user_id", type=int) or 0)
+    motif = " ".join((request.form.get("motif") or "").split())[:300]
+    if not u or u.role not in ("annonceur", "partageur"):
+        abort(404)
+    if not motif:
+        flash("Indiquez le motif : il est communiqué à la personne.", "warning")
+    elif _saison_modifiable(annee, mois):
+        db.session.add(ExclusionClassement(mois=classement_mois.cle_mois(annee, mois), user_id=u.id,
+                                           motif=motif, admin_id=current_user.id))
+        try:
+            db.session.flush()
+        except IntegrityError:
+            db.session.rollback()
+            flash("Cette personne est déjà écartée de ce mois.", "info")
+            return _retour_admin_classement(annee, mois)
+        envoyer_notification(
+            u, f"Classement {classement_mois.de_mois(annee, mois)}",
+            f"Vous ne figurez plus dans le classement de ce mois. Motif : {motif}",
+            category="warning", link=url_for("page_classement"), push_async=True)
+        db.session.commit()
+        logger.warning("[CLASSEMENT] Compte id=%d écarté de %04d-%02d par admin id=%d : %s",
+                       u.id, annee, mois, current_user.id, motif)
+        flash("Personne écartée du classement de ce mois. Elle en est prévenue.", "success")
+    return _retour_admin_classement(annee, mois)
+
+
+@app.route("/admin/classement/reintegrer/<int:exclusion_id>", methods=["POST"])
+@login_required
+def admin_classement_reintegrer(exclusion_id):
+    verifier_droits_admin("gerer_classement")
+    e = db.session.get(ExclusionClassement, exclusion_id)
+    if not e:
+        abort(404)
+    annee, mois = classement_mois.lire_cle_mois(e.mois)
+    if _saison_modifiable(annee, mois):
+        u = db.session.get(User, e.user_id)
+        if u:
+            envoyer_notification(
+                u, f"Classement {classement_mois.de_mois(annee, mois)}",
+                "Après vérification, vous figurez de nouveau dans le classement de ce mois.",
+                category="success", link=url_for("page_classement"), push_async=True)
+        db.session.delete(e)
+        db.session.commit()
+        logger.info("[CLASSEMENT] Compte id=%d réintégré dans %s par admin id=%d",
+                    e.user_id, e.mois, current_user.id)
+        flash("Personne réintégrée dans le classement.", "success")
+    return _retour_admin_classement(annee, mois)
+
+
+@app.route("/admin/classement/publier", methods=["POST"])
+@login_required
+@limiter.limit("30 per hour")
+def admin_classement_publier():
+    """Fige les places du mois et prévient les gagnants."""
+    verifier_droits_admin("gerer_classement")
+    annee, mois = _mois_admin(request.form.get("mois"))
+    if not classement_mois.mois_termine(annee, mois):
+        flash("Le mois n'est pas terminé : les résultats ne peuvent pas encore être publiés.", "warning")
+        return _retour_admin_classement(annee, mois)
+    s = _saison_modifiable(annee, mois)
+    if not s:
+        return _retour_admin_classement(annee, mois)
+
+    places = classement_mois.preparer_resultats(annee, mois)
+    if not places:
+        db.session.rollback()
+        flash("Aucun participant ne remplit les conditions ce mois-ci : il n'y a rien à publier.", "warning")
+        return _retour_admin_classement(annee, mois)
+    s.resultats_publies_le = datetime.utcnow()
+    gagnes = {}
+    for p in places:
+        db.session.add(ResultatClassement(mois=s.mois, **p))
+        if p["recompense"]:   # un seul lot par personne : voir preparer_resultats
+            gagnes[p["user_id"]] = f"{classement_mois.libelle_place(p)} : {p['recompense']}"
+    try:
+        db.session.flush()
+    except IntegrityError:
+        db.session.rollback()
+        flash("Ces résultats viennent d'être publiés par un autre administrateur.", "info")
+        return _retour_admin_classement(annee, mois)
+    for uid, lot in gagnes.items():
+        gagnant = db.session.get(User, uid)
+        if gagnant:
+            envoyer_notification(
+                gagnant, f"Classement {classement_mois.de_mois(annee, mois)} : bravo",
+                f"Résultats officiels. {lot}. Notre équipe vous contacte pour la remise.",
+                category="success",
+                link=url_for("page_classement", mois=s.mois), push_async=True)
+    db.session.commit()
+    logger.info("[CLASSEMENT] Résultats de %s publiés par admin id=%d (%d places, %d gagnants)",
+                s.mois, current_user.id, len(places), len(gagnes))
+    flash(f"Résultats publiés. {len(gagnes)} gagnant(s) prévenu(s) par notification.", "success")
+    return _retour_admin_classement(annee, mois)
+
+
+@app.route("/admin/classement/depublier", methods=["POST"])
+@login_required
+def admin_classement_depublier():
+    """Corriger une erreur de publication. Réservé au super-admin, et impossible
+    dès qu'une récompense a été remise."""
+    verifier_super_admin_strict()
+    annee, mois = _mois_admin(request.form.get("mois"))
+    cle = classement_mois.cle_mois(annee, mois)
+    s = classement_mois.saison(annee, mois)
+    if not s or not s.resultats_publies_le:
+        return _retour_admin_classement(annee, mois)
+    if ResultatClassement.query.filter(ResultatClassement.mois == cle,
+                                       ResultatClassement.remise_le.isnot(None)).first():
+        flash("Une récompense a déjà été remise : ces résultats ne peuvent plus être retirés.", "danger")
+        return _retour_admin_classement(annee, mois)
+    ResultatClassement.query.filter_by(mois=cle).delete()
+    s.resultats_publies_le = None
+    db.session.commit()
+    logger.warning("[CLASSEMENT] Résultats de %s retirés par admin id=%d", cle, current_user.id)
+    flash("Résultats retirés. Les gagnants déjà prévenus ne reçoivent pas de nouveau message : pensez à les avertir.", "warning")
+    return _retour_admin_classement(annee, mois)
+
+
+@app.route("/admin/classement/remise/<int:resultat_id>", methods=["POST"])
+@login_required
+def admin_classement_remise(resultat_id):
+    """Note qu'une récompense a été remise (ou annule cette note). Ne déplace
+    aucun argent : c'est un simple suivi."""
+    verifier_droits_admin("gerer_classement")
+    r = db.session.get(ResultatClassement, resultat_id)
+    if not r or not r.recompense:
+        abort(404)
+    r.remise_le = None if r.remise_le else datetime.utcnow()
+    r.remise_admin_id = current_user.id if r.remise_le else None
+    db.session.commit()
+    logger.info("[CLASSEMENT] Récompense %d %s par admin id=%d",
+                r.id, "remise" if r.remise_le else "remise annulée", current_user.id)
+    annee, mois = classement_mois.lire_cle_mois(r.mois)
+    return _retour_admin_classement(annee, mois)
+
+
+# ==========================================
 # MESSAGES WHATSAPP AUX PARTAGEURS, UN PAR UN
 #
 # WhatsApp n'autorise pas l'envoi automatique en masse depuis un numéro
@@ -7879,7 +8526,7 @@ def admin_whatsapp_partageurs():
         query = filtrer_partageurs_par_zone(query, [province], [])
     if recherche:
         terme = f"%{recherche}%"
-        query = query.filter(db.or_(User.pseudo.ilike(terme), User.email.ilike(terme),
+        query = query.filter(db.or_(User.pseudo.ilike(terme), User.code_public.ilike(terme), User.email.ilike(terme),
                                     User.whatsapp_number.ilike(terme)))
     partageurs = query.order_by(User.created_at.desc()).paginate(page=page, per_page=100, error_out=False)
 
@@ -7909,6 +8556,7 @@ PERMISSIONS_DISPONIBLES = {
     "gerer_contacts": "Consulter et traiter les messages de contact",  # 🆕
     "gerer_signalements": "Traiter les signalements de partageurs par les annonceurs",
     "gerer_annonces": "Publier des messages et des enquêtes de satisfaction",
+    "gerer_classement": "Gérer le classement du mois : récompenses, mises à l'écart, résultats",
 }
 
 
@@ -8661,6 +9309,8 @@ def anonymiser_compte(user):
     user.password_hash = bcrypt.generate_password_hash(secrets.token_urlsafe(32)).decode("utf-8")
     user.is_disabled = True
     user.disabled_at = user.disabled_at or datetime.utcnow()
+    user.classement_visible = user.commerce_visible = False
+    user.nom_classement = user.nom_classement_cle = None
     PushSubscription.query.filter_by(user_id=user.id).delete()
 
 

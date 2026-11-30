@@ -47,7 +47,7 @@
   <form method="GET" class="flex gap-space-2xs max-w-md">
     <input type="hidden" name="tab" value="{{ onglet_actif }}">
     <input type="text" name="q" value="{{ recherche }}" class="pw-input"
-           placeholder="Email, pseudo ou entreprise">
+           placeholder="Email, pseudo, code ou entreprise">
     <button class="pw-btn pw-btn-sm pw-btn-neutral shrink-0" type="submit" aria-label="Rechercher">
       <span class="material-symbols-outlined text-[18px]">search</span>
     </button>
@@ -83,6 +83,7 @@
               <span class="pw-chip pw-chip-neutral">Compte supprimé</span>
             {% else %}
               {{ user.email }}
+              {% if user.code_public and user.role in ("partageur", "annonceur") %}<span class="block font-caption text-caption font-normal whitespace-nowrap text-on-surface-variant">{{ user.code_public }}</span>{% endif %}
               {% if user.is_disabled %}
                 <div class="mt-0.5 flex flex-wrap items-center gap-space-xs">
                   <span class="pw-chip pw-chip-danger">Désactivé</span>

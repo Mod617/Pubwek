@@ -11,7 +11,8 @@
   {'id': 'article-6', 'titre': "Portefeuille, Gains et Retraits"},
   {'id': 'article-7', 'titre': "Historiques et Téléchargements PDF"},
   {'id': 'article-8', 'titre': "Administration et Sous-Administrateurs"},
-  {'id': 'article-9', 'titre': "Droit Applicable"}
+  {'id': 'article-9', 'titre': "Classement du mois et Récompenses"},
+  {'id': 'article-10', 'titre': "Droit Applicable"}
 ] %}
 
 {% block content %}
@@ -22,7 +23,7 @@
        "Document contractuel",
        "Conditions Générales d'Utilisation et de Vente",
        "Les règles qui encadrent l'usage de Pubwek, la facturation des campagnes et le versement des gains.",
-       "Dernière mise à jour : août 2026 · PUBWEK · République du Bénin") }}
+       "Dernière mise à jour : novembre 2026 · PUBWEK · République du Bénin") }}
 
   <div class="mt-space-lg grid grid-cols-1 lg:grid-cols-[15rem_1fr] gap-space-lg items-start">
 
@@ -69,7 +70,16 @@
         <p>Gestion par l'administrateur principal et des sous-administrateurs aux droits restreints et personnalisés (inscriptions, campagnes, retraits) limités à leur périmètre.</p>
       {{ legal.fin_article() }}
 
-      {{ legal.debut_article("article-9", "Article 9", "Droit Applicable") }}
+      {{ legal.debut_article("article-9", "Article 9", "Classement du mois et Récompenses") }}
+        <p>Pubwek publie chaque mois un classement des Partageurs, établi sur les clics validés par son contrôle anti-fraude entre le premier et le dernier jour du mois, heure du Bénin. La participation est gratuite, volontaire, et sans effet sur la rémunération des clics. Le Partageur choisit le nom affiché et peut se retirer à tout moment ; il ne peut alors plus recevoir de récompense.</p>
+        <p>Chaque Partageur est classé dans un seul département, celui de sa zone principale. Les clics obtenus dans toutes ses zones sont comptés.</p>
+        <p>Pour recevoir une récompense, il faut participer au classement, avoir eu des clics validés au moins {{ config.classement_jours_actifs_min }} jours dans le mois, et ne pas être noté « Aucun contact » par au moins deux Annonceurs dans le mois lorsque ces avis l'emportent sur les avis favorables. Le lot d'un département n'est attribué que s'il compte au moins {{ config.classement_participants_min }} participants remplissant ces conditions, dans la limite de {{ config.classement_lots_departement_max }} lots de département par mois, accordés aux départements qui en comptent le plus. Les conditions en vigueur sont rappelées sur la page du classement.</p>
+        <p><strong>Une même personne ne reçoit qu'un seul lot par mois.</strong> Les lots sont attribués dans l'ordre suivant : podium national, révélation du mois, départements, commerces à l'honneur. Lorsque le mieux classé est déjà récompensé, il conserve sa place et le lot passe au suivant.</p>
+        <p>Les récompenses sont annoncées sur la page du classement et peuvent changer d'un mois à l'autre. Le classement affiché en cours de mois est provisoire. Seuls les résultats publiés par Pubwek après vérification font foi. Pubwek peut écarter du classement d'un mois un compte dont les clics ont été annulés après un signalement, ou dont l'activité paraît frauduleuse ; le motif lui est communiqué et il peut le contester en écrivant au support.</p>
+        <p>Les Annonceurs volontaires peuvent être mis à l'honneur sur la même page. Les montants dépensés ne sont ni publiés ni pris en compte dans l'attribution des récompenses des Partageurs.</p>
+      {{ legal.fin_article() }}
+
+      {{ legal.debut_article("article-10", "Article 10", "Droit Applicable") }}
         <p>Régit par la législation béninoise. Juridiction exclusive des tribunaux de Cotonou.</p>
       {{ legal.fin_article() }}
 

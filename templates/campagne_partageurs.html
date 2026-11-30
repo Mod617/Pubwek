@@ -144,7 +144,7 @@
     <div class="flex items-start gap-space-xs rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-space-md py-space-sm">
       <span class="material-symbols-outlined text-[20px] text-brand-primary shrink-0">chat</span>
       <p class="font-caption text-caption text-on-surface-variant">
-        Chaque client qui vous écrit sur WhatsApp arrive avec un message qui indique <strong class="text-slate-midnight">le pseudo du partageur</strong>.
+        Chaque client qui vous écrit sur WhatsApp arrive avec un message qui indique <strong class="text-slate-midnight">le code du partageur</strong>, par exemple PW-7K4Q2M.
         Dites-nous qui vous amène de vrais clients : un partageur noté <strong class="text-slate-midnight">Aucun contact</strong>
         ne verra plus vos prochaines campagnes. S'il obtient beaucoup de clics sans aucune conversation,
         signalez-le : après vérification, ses clics sont annulés, non facturés et rendus à votre objectif.
@@ -155,7 +155,7 @@
       <table class="pw-table">
         <thead>
           <tr>
-            <th>Pseudo</th>
+            <th>Partageur</th>
             <th>Clics WhatsApp</th>
             <th>Clics site web</th>
             <th>A partagé le</th>
@@ -167,9 +167,10 @@
           <tr>
             <td>
               <span class="flex items-center gap-space-xs">
-                <span class="w-7 h-7 shrink-0 rounded-full bg-brand-light text-brand-deep font-headline-md text-[13px] font-bold flex items-center justify-center uppercase">{{ p.pseudo[0] }}</span>
+                <span class="w-7 h-7 shrink-0 rounded-full bg-brand-light text-brand-deep font-headline-md text-[13px] font-bold flex items-center justify-center uppercase"><span class="material-symbols-outlined text-[16px]">person</span></span>
                 <span class="min-w-0">
-                  <span class="block font-semibold text-slate-midnight">{{ p.pseudo }}</span>
+                  <span class="block font-semibold text-slate-midnight whitespace-nowrap">{{ p.pseudo }}</span>
+                  {% if p.ancien %}<span class="block whitespace-nowrap font-caption text-[11px] text-on-surface-variant">avant : {{ p.ancien }}</span>{% endif %}
                   <span class="block whitespace-nowrap font-caption text-[11px] text-on-surface-variant">{{ p.part_objectif }} % de l'objectif</span>
                 </span>
               </span>
@@ -212,8 +213,8 @@
       {% for p in partageurs %}
       <div class="pw-tile">
         <div class="flex items-center gap-space-xs">
-          <span class="w-8 h-8 shrink-0 rounded-full bg-brand-light text-brand-deep font-headline-md text-[14px] font-bold flex items-center justify-center uppercase">{{ p.pseudo[0] }}</span>
-          <strong class="font-headline-md text-body-md text-slate-midnight">{{ p.pseudo }}</strong>
+          <span class="w-8 h-8 shrink-0 rounded-full bg-brand-light text-brand-deep font-headline-md text-[14px] font-bold flex items-center justify-center uppercase"><span class="material-symbols-outlined text-[16px]">person</span></span>
+          <span><strong class="block font-headline-md text-body-md text-slate-midnight">{{ p.pseudo }}</strong>{% if p.ancien %}<span class="block font-caption text-[11px] text-on-surface-variant">avant : {{ p.ancien }}</span>{% endif %}</span>
         </div>
         <dl class="mt-1.5 space-y-0.5 font-caption text-caption">
           <div class="flex items-center justify-between gap-space-xs">
@@ -279,7 +280,7 @@
           <div>
             <label class="pw-label" for="motif{{ p.share_id }}">Ce que vous avez constaté</label>
             <textarea name="motif" id="motif{{ p.share_id }}" class="pw-input resize-y" rows="3" required minlength="10"
-                      placeholder="Exemple : 80 clics mais seulement 2 messages reçus avec son pseudo."></textarea>
+                      placeholder="Exemple : 80 clics mais seulement 2 messages reçus avec son code."></textarea>
           </div>
         </div>
         <div class="pw-modal-foot">
@@ -293,7 +294,7 @@
 
   <p class="flex items-start gap-space-xs font-caption text-caption text-on-surface-variant">
     <span class="material-symbols-outlined text-[16px] text-brand-primary shrink-0">verified_user</span>
-    Pour la sécurité et la confidentialité des partageurs, seul leur pseudo est affiché. Aucune
+    Pour la sécurité et la confidentialité des partageurs, seul leur code est affiché. Aucune
     information personnelle (numéro, email) n'est communiquée aux annonceurs.
   </p>
 

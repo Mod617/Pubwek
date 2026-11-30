@@ -1,0 +1,454 @@
+{% extends "base_v2.html" %}
+{% set title = "Classement des partageurs" %}
+
+{% block meta_description %}Chaque mois, les partageurs Pubwek qui apportent le plus de vrais contacts aux commerces du Bénin sont mis à l'honneur et récompensés. Classement en direct, clics validés uniquement.{% endblock %}
+
+{% block content %}
+<!-- HEROS : la saison en cours et son compte a rebours -->
+<section class="relative overflow-hidden bg-gradient-to-b from-canvas-cream via-surface-container-low to-background py-space-lg md:py-space-xl">
+<div class="absolute -top-32 -left-20 w-96 h-96 rounded-full bg-brand-primary/10 blur-3xl pointer-events-none"></div>
+<div class="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-amber-vibrant/10 blur-3xl pointer-events-none"></div>
+<div class="max-w-6xl mx-auto px-margin relative">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
+
+<div class="lg:col-span-7 space-y-space-md">
+<span class="inline-flex items-center gap-space-xs px-space-sm py-1.5 rounded-full bg-surface-container-lowest shadow-sm">
+{% if en_cours %}
+<span class="relative flex w-2 h-2 shrink-0" aria-hidden="true">
+<span class="absolute inline-flex h-full w-full rounded-full bg-success opacity-60 motion-safe:animate-ping"></span>
+<span class="relative inline-flex w-2 h-2 rounded-full bg-success"></span>
+</span>
+<span class="font-label-caps text-label-caps uppercase text-slate-midnight font-bold tracking-wider">{{ 'Dernière ligne droite' if etat == 'derniere_ligne' else 'En direct' }} · saison {{ de_mois }} {{ annee }}</span>
+{% else %}
+<span class="material-symbols-outlined text-[16px] text-brand-primary" aria-hidden="true">history</span>
+<span class="font-label-caps text-label-caps uppercase text-slate-midnight font-bold tracking-wider">Saison {{ de_mois }} {{ annee }} · {{ 'résultats officiels' if etat == 'officiel' else 'vérification en cours' }}</span>
+{% endif %}
+</span>
+<h1 class="font-display-hero text-display-hero-mobile md:text-display-hero text-slate-night tracking-tight leading-[1.08]">
+{% if en_cours %}
+Les partageurs qui font
+<span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-primary via-brand-bright to-brand-deep">bouger le Bénin</span>.
+{% else %}
+Le classement
+<span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-primary via-brand-bright to-brand-deep">{{ de_mois }}</span>.
+{% endif %}
+</h1>
+<p class="font-body-xl text-body-xl text-on-surface-variant max-w-2xl">
+Chaque mois, les partageurs qui apportent le plus de vrais contacts aux commerces sont mis &agrave; l'honneur et r&eacute;compens&eacute;s.
+Seuls les clics valid&eacute;s par notre contr&ocirc;le comptent.
+</p>
+
+<div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-space-sm pt-space-xs">
+{% if participe is none %}
+  {% if current_user.is_authenticated %}
+<a class="pw-btn pw-btn-lg pw-btn-primary transform hover:-translate-y-0.5" href="#classement">
+<span class="material-symbols-outlined text-[20px]">leaderboard</span> Voir le classement
+</a>
+  {% else %}
+<a class="pw-btn pw-btn-lg pw-btn-secondary shadow-xl transform hover:-translate-y-0.5" href="{{ url_for('register', role='partageur') }}">
+<span class="material-symbols-outlined text-[20px]">payments</span> Devenir partageur
+</a>
+<a class="pw-btn pw-btn-lg pw-btn-neutral" href="{{ url_for('login') }}">
+<span class="material-symbols-outlined text-[20px]">account_circle</span> J'ai d&eacute;j&agrave; un compte
+</a>
+  {% endif %}
+{% elif participe %}
+<span class="inline-flex items-center justify-center gap-space-xs px-space-md py-3 rounded-full bg-success-light text-success-deep font-headline-sm text-body-md font-bold">
+<span class="material-symbols-outlined text-[20px]">verified</span> Vous participez au classement
+</span>
+<a class="pw-btn pw-btn-lg pw-btn-neutral" href="{{ url_for('dashboard_partageur') }}">
+<span class="material-symbols-outlined text-[20px]">dashboard</span> Ma position
+</a>
+{% else %}
+<a class="pw-btn pw-btn-lg pw-btn-secondary shadow-xl transform hover:-translate-y-0.5" href="{{ url_for('dashboard_partageur', classement='inscription') }}#classement-du-mois">
+<span class="material-symbols-outlined text-[20px]">emoji_events</span> Je participe au classement
+</a>
+<a class="pw-btn pw-btn-lg pw-btn-neutral" href="#regles">
+<span class="material-symbols-outlined text-[20px]">gavel</span> Les r&egrave;gles
+</a>
+{% endif %}
+</div>
+
+<div class="pt-space-xs flex flex-wrap items-center gap-y-2 gap-x-space-md text-on-surface-variant font-caption text-caption">
+<span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-brand-primary">verified_user</span> Clics valid&eacute;s uniquement</span>
+<span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-brand-primary">location_on</span> Un classement par d&eacute;partement</span>
+<span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-brand-primary">lock</span> Un nom que vous choisissez, rien d'autre</span>
+</div>
+</div>
+
+<!-- Carte de la saison -->
+<div class="lg:col-span-5">
+<div data-pw-anim="zoom" class="relative rounded-[28px] bg-surface-container-lowest border border-outline-variant/30 shadow-2xl shadow-slate-midnight/10 p-space-md sm:p-space-lg overflow-hidden">
+<div class="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-amber-vibrant/10 blur-2xl pointer-events-none"></div>
+<div class="relative flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-vibrant to-amber-rich text-white flex items-center justify-center shadow-md shadow-amber-rich/30">
+<span class="material-symbols-outlined text-[24px]" aria-hidden="true">emoji_events</span>
+</span>
+<span>
+<span class="block pw-tile-label">Saison</span>
+<span class="block font-headline-md text-headline-md text-slate-midnight capitalize">{{ nom_mois }} {{ annee }}</span>
+</span>
+</div>
+{% if etat == 'en_cours' %}<span class="pw-chip pw-chip-success">En cours</span>{% elif etat == 'derniere_ligne' %}<span class="pw-chip pw-chip-warning">V&eacute;rification</span>{% elif etat == 'officiel' %}<span class="pw-chip pw-chip-success">Officiel</span>{% else %}<span class="pw-chip pw-chip-warning">V&eacute;rification</span>{% endif %}
+</div>
+
+{% if en_cours %}
+<p class="relative mt-space-md font-body-sm text-body-sm font-semibold text-slate-midnight">Fin de la saison dans</p>
+<div class="relative mt-space-xs grid grid-cols-4 gap-space-xs" data-compte-a-rebours="{{ fin_saison.isoformat() }}" role="timer" aria-live="off">
+{% for cle, libelle, valeur in rebours %}
+<div class="rounded-2xl bg-surface-container-low border border-outline-variant/30 py-space-sm text-center">
+<span class="block font-label-numeric-lg text-label-numeric-lg font-bold text-brand-deep tabular-nums" data-rebours="{{ cle }}">{{ '%02d' % valeur }}</span>
+<span class="block font-caption text-[11px] uppercase tracking-wider font-semibold text-on-surface-variant mt-0.5">{{ libelle }}</span>
+</div>
+{% endfor %}
+</div>
+<div class="relative mt-space-md">
+<div class="flex items-center justify-between font-caption text-caption text-on-surface-variant mb-1.5">
+<span>1er {{ nom_mois }}</span><span>{{ fin_saison_jour }}</span>
+</div>
+<div class="h-2 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-label="Avancement de la saison" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ avancement }}">
+<div class="h-full rounded-full bg-gradient-to-r from-brand-primary to-brand-bright" style="width: {{ avancement }}%"></div>
+</div>
+</div>
+{% endif %}
+
+<div class="relative mt-space-md pt-space-md border-t border-outline-variant/30 flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-brand-primary shrink-0" aria-hidden="true">fact_check</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+{% if etat == 'officiel' %}
+R&eacute;sultats officiels publi&eacute;s le <strong class="text-slate-midnight font-semibold">{{ saison.resultats_publies_le | heure_locale('%d/%m/%Y') }}</strong>. Seuls les partageurs qui remplissent toutes les conditions y figurent.
+{% elif etat == 'derniere_ligne' %}
+La v&eacute;rification des clics a commenc&eacute;. R&eacute;sultats officiels pr&eacute;vus le <strong class="text-slate-midnight font-semibold">{{ date_resultats }}</strong> : d'ici l&agrave;, les places peuvent encore changer.
+{% else %}
+R&eacute;sultats officiels pr&eacute;vus le <strong class="text-slate-midnight font-semibold">{{ date_resultats }}</strong>, apr&egrave;s un dernier contr&ocirc;le des clics. D'ici l&agrave;, le classement reste provisoire.
+{% endif %}
+</p>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</section>
+
+<!-- LES RECOMPENSES DU MOIS -->
+{% if en_cours %}
+{% set recompenses = saison.recompenses() if saison else [] %}
+{% set icones_recompense = {'premier': 'emoji_events', 'podium': 'military_tech', 'departement': 'location_on', 'revelation': 'how_to_reg'} %}
+<section class="w-full bg-surface-container-lowest border-y border-outline-variant/20 py-space-lg">
+<div class="max-w-6xl mx-auto px-margin">
+<div class="flex flex-col md:flex-row md:items-center gap-space-md">
+<div class="md:w-56 shrink-0">
+<span class="pw-tile-label">&Agrave; gagner en {{ nom_mois }}</span>
+<p class="font-caption text-caption text-on-surface-variant mt-1">Les r&eacute;compenses changent chaque mois.</p>
+</div>
+{% if recompenses %}
+{% set colonnes = {1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-2 lg:grid-cols-3'} %}
+<div data-pw-cascade="0" class="flex-1 grid grid-cols-2 {{ colonnes.get(recompenses | length, 'sm:grid-cols-2 lg:grid-cols-4') }} gap-space-xs sm:gap-space-sm">
+{% for cle, libelle, texte in recompenses %}
+<div class="flex items-start gap-space-sm rounded-2xl border p-space-sm
+            {{ 'bg-amber-soft/60 border-amber-vibrant/40' if cle == 'premier' else 'bg-canvas-cream border-outline-variant/30' }}">
+<span class="w-10 h-10 shrink-0 rounded-xl hidden sm:flex items-center justify-center
+             {{ 'bg-amber-rich text-white' if cle == 'premier' else 'bg-brand-light text-brand-primary' }}">
+<span class="material-symbols-outlined text-[21px]" aria-hidden="true">{{ icones_recompense[cle] }}</span>
+</span>
+<span class="min-w-0">
+<span class="block font-label-caps text-label-caps uppercase tracking-wider font-bold {{ 'text-secondary' if cle == 'premier' else 'text-on-surface-variant' }}">{{ libelle }}</span>
+<span class="block font-headline-md text-[14px] sm:text-[15px] font-bold text-slate-midnight leading-snug mt-0.5">{{ texte }}</span>
+</span>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<p class="flex-1 flex items-center gap-space-sm font-body-md text-body-md text-slate-midnight">
+<span class="material-symbols-outlined text-[22px] text-amber-rich" aria-hidden="true">emoji_events</span>
+Les r&eacute;compenses {{ de_mois }} seront annonc&eacute;es tr&egrave;s bient&ocirc;t sur cette page.
+</p>
+{% endif %}
+</div>
+</div>
+</section>
+{% endif %}
+
+<!-- LE CLASSEMENT -->
+<section id="classement" class="py-space-xl md:py-space-2xl scroll-mt-20">
+<div class="max-w-6xl mx-auto px-margin">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start">
+
+<div class="lg:col-span-8 min-w-0">
+<div data-pw-anim="net" class="mb-space-md space-y-2">
+<span class="px-space-sm py-1 rounded-full bg-amber-soft text-secondary font-label-caps text-label-caps uppercase tracking-wider font-bold">Top 10</span>
+<h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-slate-night mt-2">Meilleurs partageurs {{ de_mois }}</h2>
+</div>
+{% include "_blocs/classement_direct.html" %}
+</div>
+
+<aside class="lg:col-span-4 space-y-space-md min-w-0" aria-label="Commerces et palmarès">
+
+{% if participe is not none %}
+<div class="pw-card !p-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center {{ 'bg-success-light text-success' if participe else 'bg-amber-soft text-amber-rich' }}">
+<span class="material-symbols-outlined text-[22px]" aria-hidden="true">{{ 'verified' if participe else 'emoji_events' }}</span>
+</span>
+<span class="min-w-0">
+<span class="block font-headline-md text-[15px] font-bold text-slate-midnight">{{ 'Vous êtes dans la course' if participe else 'Vous ne participez pas encore' }}</span>
+<span class="block font-caption text-caption text-on-surface-variant">{{ 'Votre position détaillée est sur votre tableau de bord.' if participe else 'Vos clics comptent dès que vous entrez.' }}</span>
+</span>
+</div>
+{% if participe %}
+<a class="mt-space-sm pw-btn pw-btn-sm pw-btn-neutral w-full" href="{{ url_for('dashboard_partageur') }}">Voir ma position</a>
+{% else %}
+<a class="mt-space-sm pw-btn pw-btn-sm pw-btn-secondary w-full" href="{{ url_for('dashboard_partageur', classement='inscription') }}#classement-du-mois">Je participe</a>
+{% endif %}
+</div>
+{% endif %}
+
+<!-- Commerces a l'honneur -->
+<div data-pw-anim="monte" class="pw-card">
+<div class="flex items-start justify-between gap-space-sm">
+<div>
+<h2 class="font-headline-md text-headline-md text-slate-midnight">Commerces &agrave; l'honneur</h2>
+<p class="font-caption text-caption text-on-surface-variant mt-0.5">Trois annonceurs mis en avant ce mois-ci</p>
+</div>
+<span class="w-10 h-10 shrink-0 rounded-xl bg-brand-light text-brand-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
+</span>
+</div>
+{% if commerces %}
+{% set styles_titre = {'contacte': 'pw-chip-warning', 'fidele': 'bg-brand-light text-brand-deep', 'nouveau': 'pw-chip-success'} %}
+<ul class="mt-space-md space-y-space-sm">
+{% for c in commerces %}
+<li class="flex items-center gap-space-sm rounded-2xl border border-outline-variant/30 bg-canvas-cream p-space-sm">
+<span class="relative w-12 h-12 shrink-0 rounded-xl overflow-hidden text-white font-headline-md text-[17px] font-extrabold flex items-center justify-center shadow-sm" style="background-color: {{ c.teinte }}" aria-hidden="true">{{ c.initiale }}{% if c.logo %}<img src="{{ url_for('logo_commerce_classement', user_id=c.id) }}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover bg-white">{% endif %}</span>
+<span class="min-w-0 flex-1">
+<span class="pw-chip {{ styles_titre[c.cle] }}">{{ c.titre }}</span>
+<span class="block mt-1 font-headline-md text-[15px] font-bold text-slate-midnight truncate">{{ c.nom }}</span>
+<span class="block font-caption text-caption text-on-surface-variant truncate">{% if c.commune %}{{ c.commune }} · {% endif %}{{ c.detail }}</span>
+</span>
+</li>
+{% endfor %}
+</ul>
+{% if saison and saison.recompense_commerces %}
+<p class="mt-space-sm flex items-start gap-1.5 font-caption text-caption text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-amber-rich" aria-hidden="true">emoji_events</span>
+<span>&Agrave; la cl&eacute; : <strong class="text-slate-midnight font-semibold">{{ saison.recompense_commerces }}</strong></span>
+</p>
+{% endif %}
+{% else %}
+<p class="mt-space-md font-body-sm text-body-sm text-on-surface-variant">
+Les commerces mis &agrave; l'honneur appara&icirc;tront ici d&egrave;s leurs premiers contacts du mois.
+</p>
+{% endif %}
+</div>
+
+<!-- Palmares du mois precedent -->
+{% if palmares %}
+<div data-pw-anim="monte" class="pw-card">
+<div class="flex items-start justify-between gap-space-sm">
+<div>
+<h2 class="font-headline-md text-headline-md text-slate-midnight">Palmar&egrave;s {{ palmares.de_mois }}</h2>
+<p class="font-caption text-caption text-on-surface-variant mt-0.5">
+{% if palmares.officiel %}R&eacute;sultats officiels{% else %}V&eacute;rification en cours{% endif %}
+</p>
+</div>
+<span class="w-10 h-10 shrink-0 rounded-xl bg-amber-soft text-amber-rich flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]" aria-hidden="true">workspace_premium</span>
+</span>
+</div>
+<ol class="mt-space-md space-y-1">
+{% for l in palmares.podium %}
+<li class="flex items-center gap-space-sm py-1.5">
+<span class="w-7 h-7 shrink-0 rounded-full text-white font-headline-md text-[13px] font-extrabold flex items-center justify-center
+             {{ 'bg-amber-rich' if l.rang == 1 else ('bg-[#64748B]' if l.rang == 2 else 'bg-[#9A3412]') }}">{{ l.rang }}</span>
+<span class="flex-1 min-w-0">
+<span class="block font-headline-md text-[14px] font-semibold text-slate-midnight truncate">{{ l.nom }}</span>
+<span class="block font-caption text-caption text-on-surface-variant truncate">{{ l.commune or 'Bénin' }}</span>
+</span>
+<span class="font-label-numeric-md text-[14px] font-bold text-slate-night">{{ l.clics | nombre }}</span>
+</li>
+{% endfor %}
+{% if palmares.revelation %}
+<li class="flex items-center gap-space-sm py-1.5 mt-1 pt-space-sm border-t border-outline-variant/20">
+<span class="w-7 h-7 shrink-0 rounded-full bg-brand-light text-brand-deep flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" aria-hidden="true">how_to_reg</span>
+</span>
+<span class="flex-1 min-w-0">
+<span class="block font-headline-md text-[14px] font-semibold text-slate-midnight truncate">{{ palmares.revelation.nom }}</span>
+<span class="block font-caption text-caption text-on-surface-variant">R&eacute;v&eacute;lation du mois</span>
+</span>
+</li>
+{% endif %}
+</ol>
+<a class="mt-space-sm inline-flex items-center gap-1 font-headline-md text-[14px] font-semibold text-brand-primary hover:text-brand-deep" href="{{ url_for('page_classement', mois=palmares.cle_mois) }}#classement">
+Voir le classement complet <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</a>
+</div>
+{% elif not en_cours %}
+<div class="pw-card">
+<a class="inline-flex items-center gap-1 font-headline-md text-[14px] font-semibold text-brand-primary hover:text-brand-deep" href="{{ url_for('page_classement') }}">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span> Revenir &agrave; la saison en cours
+</a>
+</div>
+{% endif %}
+
+</aside>
+</div>
+</div>
+</section>
+
+<!-- LES REGLES -->
+<section id="regles" class="py-space-xl md:py-space-2xl bg-surface-container-low border-y border-outline-variant/30 scroll-mt-20">
+<div class="max-w-6xl mx-auto px-margin">
+<div data-pw-anim="net" class="max-w-2xl mb-space-lg space-y-2">
+<span class="px-space-sm py-1 rounded-full bg-brand-light text-brand-deep font-label-caps text-label-caps uppercase tracking-wider font-bold">Les r&egrave;gles</span>
+<h2 data-pw-mots class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-slate-night mt-2">Un classement juste, et discret</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Les m&ecirc;mes r&egrave;gles pour tout le monde, du premier au dernier du classement.</p>
+</div>
+<div data-pw-cascade="0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-md">
+<div class="bg-surface-container-lowest rounded-3xl p-space-md border border-outline-variant/30">
+<span class="w-11 h-11 rounded-2xl bg-brand-light text-brand-primary flex items-center justify-center mb-space-sm"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">verified_user</span></span>
+<h3 class="font-headline-md text-headline-sm font-bold text-slate-midnight mb-1.5">Seuls les vrais clics comptent</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">Le classement ne retient que les clics valid&eacute;s par le contr&ocirc;le anti-fraude, ceux qui sont pay&eacute;s. Un clic sur son propre lien ou r&eacute;p&eacute;t&eacute; ne fait rien gagner.</p>
+</div>
+<div class="bg-surface-container-lowest rounded-3xl p-space-md border border-outline-variant/30">
+<span class="w-11 h-11 rounded-2xl bg-amber-soft text-amber-rich flex items-center justify-center mb-space-sm"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">calendar_month</span></span>
+<h3 class="font-headline-md text-headline-sm font-bold text-slate-midnight mb-1.5">La r&eacute;gularit&eacute; avant tout</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">Pour recevoir une r&eacute;compense, il faut avoir eu des clics valid&eacute;s au moins {{ config.classement_jours_actifs_min }} jours dans le mois. Deux commerces qui notent &laquo;&nbsp;Aucun contact&nbsp;&raquo; peuvent aussi vous en priver.</p>
+</div>
+<div class="bg-surface-container-lowest rounded-3xl p-space-md border border-outline-variant/30">
+<span class="w-11 h-11 rounded-2xl bg-brand-light text-brand-primary flex items-center justify-center mb-space-sm"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">gavel</span></span>
+<h3 class="font-headline-md text-headline-sm font-bold text-slate-midnight mb-1.5">Les tricheurs sortent</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">Un partageur signal&eacute; par un commerce, dont les clics sont annul&eacute;s apr&egrave;s v&eacute;rification, sort du classement du mois. Les r&eacute;sultats sont contr&ocirc;l&eacute;s avant d'&ecirc;tre officiels.</p>
+</div>
+<div class="bg-surface-container-lowest rounded-3xl p-space-md border border-outline-variant/30">
+<span class="w-11 h-11 rounded-2xl bg-brand-light text-brand-primary flex items-center justify-center mb-space-sm"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">group</span></span>
+<h3 class="font-headline-md text-headline-sm font-bold text-slate-midnight mb-1.5">Un seul lot par personne</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">Pour r&eacute;compenser le plus de monde possible. Si le premier d'un classement a d&eacute;j&agrave; gagn&eacute; ailleurs, il garde sa place et son lot passe au suivant.</p>
+</div>
+<div class="bg-surface-container-lowest rounded-3xl p-space-md border border-outline-variant/30">
+<span class="w-11 h-11 rounded-2xl bg-amber-soft text-amber-rich flex items-center justify-center mb-space-sm"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">location_on</span></span>
+<h3 class="font-headline-md text-headline-sm font-bold text-slate-midnight mb-1.5">Votre d&eacute;partement, un seul</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">Vous &ecirc;tes class&eacute; dans le d&eacute;partement de votre zone principale, et les clics de toutes vos zones comptent. Un d&eacute;partement ouvre son lot d&egrave;s {{ config.classement_participants_min }} participants remplissant les conditions{% if config.classement_lots_departement_max < 12 %}, dans la limite de {{ config.classement_lots_departement_max }} lots par mois{% endif %}.</p>
+</div>
+<div class="bg-surface-container-lowest rounded-3xl p-space-md border border-outline-variant/30">
+<span class="w-11 h-11 rounded-2xl bg-amber-soft text-amber-rich flex items-center justify-center mb-space-sm"><span class="material-symbols-outlined text-[24px]" aria-hidden="true">lock</span></span>
+<h3 class="font-headline-md text-headline-sm font-bold text-slate-midnight mb-1.5">Vous choisissez d'appara&icirc;tre</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">Personne n'est affich&eacute; sans l'avoir demand&eacute;. On montre le nom que vous choisissez, votre commune principale, votre rang et vos clics, jamais vos gains, votre num&eacute;ro ni votre e-mail.</p>
+</div>
+</div>
+</div>
+</section>
+
+{% if not current_user.is_authenticated %}
+{% set cta_public = 'partageur' %}
+{% include "_blocs/cta.html" %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ===================================================================
+  // COMPTE A REBOURS DE LA SAISON
+  // La fin de saison est donnee en heure du Benin avec son decalage : le
+  // calcul reste juste quel que soit le fuseau du telephone.
+  // ===================================================================
+  (function () {
+    var bloc = document.querySelector('[data-compte-a-rebours]');
+    if (!bloc) return;
+    var fin = new Date(bloc.getAttribute('data-compte-a-rebours')).getTime();
+    if (isNaN(fin)) return;
+    var cases = {};
+    bloc.querySelectorAll('[data-rebours]').forEach(function (el) {
+      cases[el.getAttribute('data-rebours')] = el;
+    });
+    function deux(n) { return (n < 10 ? '0' : '') + n; }
+    function maj() {
+      var reste = Math.max(0, Math.floor((fin - Date.now()) / 1000));
+      var valeurs = {
+        jours: Math.floor(reste / 86400),
+        heures: Math.floor(reste % 86400 / 3600),
+        minutes: Math.floor(reste % 3600 / 60),
+        secondes: reste % 60
+      };
+      Object.keys(valeurs).forEach(function (cle) {
+        if (cases[cle]) cases[cle].textContent = deux(valeurs[cle]);
+      });
+      if (reste === 0) { clearInterval(minuterie); window.location.reload(); }
+    }
+    var minuterie = setInterval(maj, 1000);
+    maj();
+  })();
+
+  // ===================================================================
+  // CLASSEMENT EN DIRECT
+  // Le bloc se redemande toutes les cinq minutes, et les onglets comme le
+  // choix du departement le remplacent sans recharger la page. Sans script,
+  // ce sont de simples liens et un formulaire : la page marche pareil.
+  // ===================================================================
+  (function () {
+    var CINQ_MINUTES = 5 * 60 * 1000;
+    var minuterie = null;
+
+    function bloc() { return document.getElementById('classement-direct'); }
+
+    function charger(url, garderPosition) {
+      var actuel = bloc();
+      if (!actuel) return;
+      actuel.setAttribute('aria-busy', 'true');
+      actuel.style.opacity = '.55';
+      fetch(url, { headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) {
+          var gabarit = document.createElement('template');
+          gabarit.innerHTML = html.trim();
+          var neuf = gabarit.content.getElementById('classement-direct');
+          if (!neuf) throw new Error('bloc absent');
+          actuel.replaceWith(neuf);
+          brancher();
+        })
+        .catch(function () {
+          actuel.style.opacity = '';
+          actuel.removeAttribute('aria-busy');
+        });
+    }
+
+    function vers(urlPage) {
+      var u = new URL(urlPage, window.location.href);
+      history.replaceState(null, '', u.pathname + u.search + '#classement');
+      u.searchParams.set('fragment', '1');
+      u.hash = '';
+      charger(u.toString());
+    }
+
+    function brancher() {
+      var b = bloc();
+      if (!b) return;
+      b.querySelectorAll('[data-classement-lien]').forEach(function (lien) {
+        lien.addEventListener('click', function (e) {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+          e.preventDefault();
+          vers(lien.getAttribute('href'));
+        });
+      });
+      var formulaire = b.querySelector('[data-classement-departement]');
+      if (formulaire) {
+        var choix = formulaire.querySelector('select');
+        choix.addEventListener('change', function () {
+          var u = new URL(formulaire.getAttribute('action'), window.location.href);
+          new FormData(formulaire).forEach(function (v, k) { u.searchParams.set(k, v); });
+          vers(u.toString());
+        });
+      }
+      clearTimeout(minuterie);
+      minuterie = setTimeout(function () {
+        if (!document.hidden) charger(b.getAttribute('data-source'));
+        else brancher();
+      }, CINQ_MINUTES);
+    }
+
+    brancher();
+  })();
+</script>
+{% endblock %}

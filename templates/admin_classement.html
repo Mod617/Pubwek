@@ -1,0 +1,318 @@
+{% extends "base_v2.html" %}
+
+{% macro compte(uid, nom) %}
+{% set u = comptes.get(uid) %}
+<span class="block font-semibold text-slate-midnight">{{ nom }}</span>
+<span class="block font-caption text-caption text-on-surface-variant break-all">{% if u %}{{ u.email }}{% else %}compte supprimé{% endif %}</span>
+{% endmacro %}
+
+{% block content %}
+<section class="py-space-lg bg-background">
+<div class="max-w-5xl mx-auto px-margin space-y-space-sm">
+
+  <!-- ================= EN-TETE ================= -->
+  <div class="flex flex-wrap items-end justify-between gap-space-sm">
+    <div class="min-w-0">
+      <span class="pw-badge bg-amber-soft text-amber-rich">Administration</span>
+      <h1 class="mt-1 font-headline-md text-headline-md text-slate-night">Classement du mois</h1>
+      <p class="font-caption text-caption text-on-surface-variant">Récompenses, mises à l'écart et résultats officiels.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-space-xs">
+      <a href="{{ url_for('page_classement', mois=cle) }}" target="_blank" rel="noopener" class="pw-btn pw-btn-sm pw-btn-neutral">
+        <span class="material-symbols-outlined text-[18px]">open_in_new</span> Page publique
+      </a>
+      <a href="{{ url_for('admin_validate') }}" class="pw-btn pw-btn-sm pw-btn-neutral">
+        <span class="material-symbols-outlined text-[18px]">arrow_back</span> Panneau d'administration
+      </a>
+    </div>
+  </div>
+
+  <div class="pw-card !p-space-sm flex flex-wrap items-center justify-between gap-space-sm">
+    <form method="GET" class="flex items-center gap-space-xs">
+      <label for="choixMois" class="font-headline-md text-[13px] font-semibold text-slate-midnight">Saison</label>
+      <select name="mois" id="choixMois" class="pw-select !py-1.5 !text-[14px] min-w-[11rem] capitalize" onchange="this.form.submit()">
+        {% for code, libelle in mois_liste %}<option value="{{ code }}" {{ 'selected' if code == cle }}>{{ libelle }}</option>{% endfor %}
+      </select>
+      <noscript><button class="pw-btn pw-btn-sm pw-btn-neutral">Voir</button></noscript>
+    </form>
+    {% if a_venir %}<span class="pw-chip pw-chip-neutral">À venir</span>
+    {% elif publie %}<span class="pw-chip pw-chip-success">Résultats publiés le {{ saison.resultats_publies_le | heure_locale('%d/%m/%Y à %H:%M') }}</span>
+    {% elif termine %}<span class="pw-chip pw-chip-warning">Terminée, résultats à publier</span>
+    {% elif etat == 'derniere_ligne' %}<span class="pw-chip pw-chip-warning">Dernières 48 heures, vérification en cours</span>
+    {% else %}<span class="pw-chip pw-chip-success">En cours</span>{% endif %}
+  </div>
+
+  <!-- ================= RECOMPENSES ================= -->
+  <form method="POST" action="{{ url_for('admin_classement_recompenses') }}" class="pw-card space-y-space-sm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="mois" value="{{ cle }}">
+    <div>
+      <h2 class="font-headline-md text-body-md font-bold text-slate-midnight">Récompenses {{ de_mois }}</h2>
+      <p class="font-caption text-caption text-on-surface-variant">
+        {% if publie %}Les résultats sont publiés : les récompenses de ce mois ne se modifient plus.
+        {% else %}Texte libre, affiché tel quel sur la page publique. Un champ vide n'est pas affiché et ne donne droit à rien.{% endif %}
+      </p>
+    </div>
+    <fieldset {{ 'disabled' if publie }} class="grid grid-cols-1 sm:grid-cols-2 gap-space-sm disabled:opacity-70">
+      {% for champ, libelle in champs %}
+      <div>
+        <label class="pw-label" for="{{ champ }}">{{ libelle }}</label>
+        <input type="text" id="{{ champ }}" name="{{ champ }}" class="pw-input" maxlength="160"
+               value="{{ (saison[champ] or '') if saison else '' }}">
+      </div>
+      {% endfor %}
+    </fieldset>
+    {% if not publie %}
+    <div class="flex justify-end">
+      <button type="submit" class="pw-btn pw-btn-sm pw-btn-primary"><span class="material-symbols-outlined text-[18px]">save</span> Enregistrer les récompenses</button>
+    </div>
+    {% endif %}
+  </form>
+
+  <form method="POST" action="{{ url_for('admin_classement_reglages') }}" class="pw-card !p-space-md space-y-space-sm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="mois" value="{{ cle }}">
+    <div>
+      <h2 class="font-headline-md text-body-md font-bold text-slate-midnight">Conditions et budget</h2>
+      <p class="font-caption text-caption text-on-surface-variant">Valables pour tous les mois non publiés, et affichées dans les règles. Un seul lot par personne, toujours.</p>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-space-sm items-end">
+      <div>
+        <label class="pw-label" for="jours_min">Jours actifs minimum</label>
+        <input type="number" id="jours_min" name="jours_min" min="0" max="28" required class="pw-input font-label-numeric-md font-bold" value="{{ config.classement_jours_actifs_min }}">
+      </div>
+      <div>
+        <label class="pw-label" for="participants_min">Participants minimum par département</label>
+        <input type="number" id="participants_min" name="participants_min" min="1" max="100" required class="pw-input font-label-numeric-md font-bold" value="{{ config.classement_participants_min }}">
+      </div>
+      <div>
+        <label class="pw-label" for="lots_max">Lots de département au maximum</label>
+        <input type="number" id="lots_max" name="lots_max" min="0" max="12" required class="pw-input font-label-numeric-md font-bold" value="{{ config.classement_lots_departement_max }}">
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-space-sm">
+      <p class="font-body-sm text-body-sm text-slate-midnight">{% if lots_max %}Avec ces réglages : <strong>{{ lots_max }} lot{{ 's' if lots_max > 1 }} au maximum</strong> pour {{ nom_mois }}.{% else %}Aucune récompense renseignée pour {{ nom_mois }}.{% endif %}</p>
+      <button type="submit" class="pw-btn pw-btn-sm pw-btn-neutral">Enregistrer les conditions</button>
+    </div>
+  </form>
+
+  {% if publie %}
+  <!-- ================= RECOMPENSES A REMETTRE ================= -->
+  <div class="flex flex-wrap items-end justify-between gap-space-xs pt-space-2xs">
+    <div>
+      <h2 class="font-headline-md text-body-md font-bold text-slate-midnight">Récompenses à remettre</h2>
+      <p class="font-caption text-caption text-on-surface-variant">Cocher « remise » ne déplace aucun argent : c'est votre suivi.</p>
+    </div>
+    <span class="pw-chip pw-chip-neutral">{{ recompenses | selectattr('remise_le') | list | length }} / {{ recompenses | length }} remises</span>
+  </div>
+  {% if recompenses %}
+  <div class="pw-table-wrap">
+    <table class="pw-table">
+      <thead><tr><th>Place</th><th>Gagnant</th><th>WhatsApp</th><th>Récompense</th><th></th></tr></thead>
+      <tbody>
+        {% for r in recompenses %}{% set u = comptes.get(r.user_id) %}
+        <tr>
+          <td class="font-semibold text-slate-midnight">{{ libelle_place(r) }}</td>
+          <td>{{ compte(r.user_id, r.nom) }}</td>
+          <td class="whitespace-nowrap font-label-numeric-md text-[13px]">{{ (u.whatsapp_number if u) or '-' }}</td>
+          <td>{{ r.recompense }}</td>
+          <td class="text-right whitespace-nowrap">
+            {% if r.remise_le %}<span class="pw-chip pw-chip-success">Remise le {{ r.remise_le | heure_locale('%d/%m') }}</span>{% endif %}
+            <form method="POST" action="{{ url_for('admin_classement_remise', resultat_id=r.id) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="{{ 'font-caption text-caption font-semibold text-on-surface-variant hover:underline ml-1' if r.remise_le else 'pw-btn pw-btn-sm pw-btn-neutral !py-1' }}">{{ 'Annuler' if r.remise_le else 'Marquer remise' }}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="pw-card !p-space-md text-center font-body-sm text-body-sm text-on-surface-variant">Aucune récompense n'était renseignée pour ce mois.</div>
+  {% endif %}
+
+  {% if current_user.role == 'admin' and not (recompenses | selectattr('remise_le') | list) %}
+  <form method="POST" action="{{ url_for('admin_classement_depublier') }}" class="flex justify-end"
+        onsubmit="return confirm('Retirer les résultats publiés de ce mois ? Les gagnants ont déjà été prévenus.');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="mois" value="{{ cle }}">
+    <button type="submit" class="font-caption text-caption font-semibold text-error hover:underline">Retirer ces résultats pour les corriger</button>
+  </form>
+  {% endif %}
+
+  {% elif not a_venir %}
+  <!-- ================= PUBLICATION ================= -->
+  <div class="pw-card space-y-space-sm">
+    <div class="flex flex-wrap items-start justify-between gap-space-sm">
+      <div class="min-w-0 flex-1 min-w-[16rem]">
+        <h2 class="font-headline-md text-body-md font-bold text-slate-midnight">{{ 'Résultats à publier' if termine else 'Si le mois se terminait maintenant' }}</h2>
+        <p class="font-caption text-caption text-on-surface-variant">
+          Seuls les participants qui remplissent les conditions sont retenus. La publication fige les places et prévient les gagnants.
+        </p>
+      </div>
+      {% if termine %}
+      <form method="POST" action="{{ url_for('admin_classement_publier') }}"
+            onsubmit="return confirm('Publier les résultats officiels ? Les places seront figées et les gagnants prévenus tout de suite.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="mois" value="{{ cle }}">
+        <button type="submit" class="pw-btn pw-btn-sm pw-btn-primary" {{ 'disabled' if not places }}>
+          <span class="material-symbols-outlined text-[18px]">verified</span> Publier les résultats officiels
+        </button>
+      </form>
+      {% else %}
+      <span class="pw-chip pw-chip-neutral">Publication possible à la fin du mois</span>
+      {% endif %}
+    </div>
+    {% if gagnants %}
+    {% set nb_personnes = gagnants | map(attribute='user_id') | unique | list | length %}
+    <p class="font-body-sm text-body-sm font-semibold text-slate-midnight">{{ gagnants | length }} récompense{{ 's' if gagnants | length > 1 }} à remettre, à {{ nb_personnes }} gagnant{{ 's' if nb_personnes > 1 }}.</p>
+    <ul class="grid grid-cols-1 sm:grid-cols-2 gap-space-xs">
+      {% for p in gagnants %}
+      <li class="flex items-start gap-space-xs rounded-xl border border-outline-variant/30 bg-canvas-cream px-space-sm py-2">
+        <span class="material-symbols-outlined text-[20px] text-amber-rich shrink-0">emoji_events</span>
+        <span class="min-w-0">
+          <span class="block font-body-sm text-body-sm font-semibold text-slate-midnight">{{ libelle_place(p) }} : {{ p.nom }}</span>
+          <span class="block font-caption text-caption text-on-surface-variant">{{ p.recompense }}</span>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="font-body-sm text-body-sm text-on-surface-variant">
+      {% if places %}Aucune récompense renseignée : personne ne serait récompensé.{% else %}Aucun participant ne remplit les conditions pour l'instant.{% endif %}
+    </p>
+    {% endif %}
+  </div>
+
+  {% if etats_lots %}
+  <h2 class="font-headline-md text-body-md font-bold text-slate-midnight pt-space-2xs">Lots par département</h2>
+  <div class="flex flex-wrap gap-space-2xs">
+    {% for d, e in etats_lots.items() | sort(attribute='1.nombre', reverse=true) %}
+    <span class="pw-chip {{ 'pw-chip-success' if e.ouvert else ('pw-chip-warning' if e.plafonne else 'pw-chip-neutral') }}">{{ d }} : {{ e.nombre }} {{ 'ouvert' if e.ouvert else ('hors plafond' if e.plafonne else '(manque ' ~ e.manque ~ ')') }}</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- ================= PARTICIPANTS ================= -->
+  <h2 class="font-headline-md text-body-md font-bold text-slate-midnight pt-space-2xs">Participants{% if lignes | length >= 50 %} (50 premiers){% endif %}</h2>
+  {% if lignes %}
+  <div class="pw-table-wrap">
+    <table class="pw-table">
+      <thead><tr><th>Rang</th><th>Nom public</th><th>Département</th><th>Clics</th><th>Jours</th><th>Situation</th><th></th></tr></thead>
+      <tbody>
+        {% for l in lignes %}
+        <tr>
+          <td class="font-label-numeric-md text-label-numeric-md font-bold">{{ l.rang }}</td>
+          <td>{{ compte(l.id, l.nom) }}</td>
+          <td>{{ l.departement or '-' }}</td>
+          <td class="font-label-numeric-md text-label-numeric-md">{{ l.clics | nombre }}</td>
+          <td class="font-label-numeric-md text-label-numeric-md">{{ l.jours }}</td>
+          <td class="whitespace-nowrap">
+            {% if l.eligible %}<span class="pw-chip pw-chip-success">Conditions remplies</span>
+            {% elif l.mal_note %}<span class="pw-chip pw-chip-danger">Mal noté</span>
+            {% else %}<span class="pw-chip pw-chip-neutral">Jours insuffisants</span>{% endif %}
+            {% if signalements.get(l.id) %}<a href="{{ url_for('admin_signalements') }}" class="pw-chip pw-chip-warning hover:underline">{{ signalements[l.id] }} signalement{{ 's' if signalements[l.id] > 1 }}</a>{% endif %}
+          </td>
+          <td class="text-right">
+            <button type="button" class="font-caption text-caption font-semibold text-error hover:underline" data-pw-modal="ecarterModal"
+                    data-ecarter-id="{{ l.id }}" data-ecarter-nom="{{ l.nom }}">Écarter</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="pw-card !p-space-md text-center font-body-sm text-body-sm text-on-surface-variant">Aucun participant classé pour ce mois.</div>
+  {% endif %}
+
+  {% set commerces = places | selectattr('categorie', 'equalto', 'commerce') | list %}
+  {% if commerces %}
+  <h2 class="font-headline-md text-body-md font-bold text-slate-midnight pt-space-2xs">Commerces à l'honneur</h2>
+  <div class="pw-table-wrap">
+    <table class="pw-table">
+      <thead><tr><th>Distinction</th><th>Commerce</th><th>Détail</th><th></th></tr></thead>
+      <tbody>
+        {% for p in commerces %}
+        <tr>
+          <td class="font-semibold text-slate-midnight">{{ libelle_place(p) }}</td>
+          <td>{{ compte(p.user_id, p.nom) }}</td>
+          <td>{{ p.detail }}</td>
+          <td class="text-right">
+            <button type="button" class="font-caption text-caption font-semibold text-error hover:underline" data-pw-modal="ecarterModal"
+                    data-ecarter-id="{{ p.user_id }}" data-ecarter-nom="{{ p.nom }}">Écarter</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% endif %}
+
+  {% if exclusions %}
+  <h2 class="font-headline-md text-body-md font-bold text-slate-midnight pt-space-2xs">Écartés ce mois-ci</h2>
+  <div class="pw-table-wrap">
+    <table class="pw-table">
+      <thead><tr><th>Compte</th><th>Motif communiqué</th><th>Le</th><th></th></tr></thead>
+      <tbody>
+        {% for e in exclusions %}{% set u = comptes.get(e.user_id) %}
+        <tr>
+          <td>{{ compte(e.user_id, (u.nom_classement or (nom_commerce(u))) if u else '-') }}</td>
+          <td>{{ e.motif }}</td>
+          <td class="whitespace-nowrap">{{ e.created_at | heure_locale('%d/%m à %H:%M') }}</td>
+          <td class="text-right">
+            {% if not publie %}
+            <form method="POST" action="{{ url_for('admin_classement_reintegrer', exclusion_id=e.id) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="font-caption text-caption font-semibold text-brand-deep hover:underline">Réintégrer</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+</div>
+</section>
+
+<!-- Fenetre : ecarter quelqu'un -->
+<div id="ecarterModal" class="pw-modal fixed inset-0 z-[90] hidden items-center justify-center p-space-md bg-slate-night/80 overflow-y-auto" aria-modal="true" role="dialog" aria-labelledby="ecarterTitre">
+  <div class="pw-modal-panel w-full max-w-md my-auto rounded-2xl bg-surface-container-lowest shadow-2xl overflow-hidden">
+    <form method="POST" action="{{ url_for('admin_classement_ecarter') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="mois" value="{{ cle }}">
+      <input type="hidden" name="user_id" id="ecarterId">
+      <div class="flex items-center justify-between gap-space-sm px-space-md py-space-sm bg-slate-night text-white">
+        <h2 id="ecarterTitre" class="font-headline-md text-body-md font-bold">Écarter <span id="ecarterNom"></span></h2>
+        <button type="button" class="pw-modal-close opacity-70 hover:opacity-100" aria-label="Fermer"><span class="material-symbols-outlined text-[20px]">close</span></button>
+      </div>
+      <div class="p-space-md space-y-space-sm">
+        <p class="font-body-sm text-body-sm text-on-surface-variant">Cette personne sort du classement {{ de_mois }} uniquement. Ses clics et ses gains ne changent pas.</p>
+        <div>
+          <label class="pw-label" for="ecarterMotif">Motif</label>
+          <textarea id="ecarterMotif" name="motif" class="pw-input resize-y" rows="3" maxlength="300" required></textarea>
+          <p class="pw-help">Ce texte lui est envoyé en notification.</p>
+        </div>
+        <div class="flex justify-end gap-space-xs">
+          <button type="button" class="pw-modal-close pw-btn pw-btn-sm pw-btn-neutral">Annuler</button>
+          <button type="submit" class="pw-btn pw-btn-sm bg-error text-white hover:opacity-90">Écarter du classement</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+document.querySelectorAll('[data-ecarter-id]').forEach(function (bouton) {
+  bouton.addEventListener('click', function () {
+    document.getElementById('ecarterId').value = bouton.dataset.ecarterId;
+    document.getElementById('ecarterNom').textContent = bouton.dataset.ecarterNom;
+    document.getElementById('ecarterMotif').value = '';
+  });
+});
+</script>
+{% endblock %}

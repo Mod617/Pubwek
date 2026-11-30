@@ -1,0 +1,158 @@
+{# ===========================================================================
+   Bloc « en direct » du classement : onglets, podium et suite du top 10.
+   Rendu dans la page, et seul quand le script de la page le redemande
+   (/classement?fragment=1) pour l'actualiser sans recharger.
+   Aucun data-pw-anim ici : un bloc remplace a la volee ne serait jamais
+   revu par l'observateur d'apparition et resterait invisible.
+   =========================================================================== #}
+{% set mois_param = None if en_cours else cle_mois %}
+{% set lignes = donnees.lignes %}
+{# Sur un mois publie, un gagnant qui s'est retire laisse sa place vide : on se
+   fie donc au rang, pas a la position dans la liste. #}
+{% set podium = lignes | selectattr('rang', 'le', 3) | list %}
+{% set suite = lignes | selectattr('rang', 'gt', 3) | list %}
+{% set onglets = [
+  ('benin', 'Tout le Bénin', 'Bénin', 'public'),
+  ('departement', 'Par département', 'Département', 'location_on'),
+  ('revelation', 'Révélation du mois', 'Révélation', 'how_to_reg'),
+] %}
+
+<div id="classement-direct"
+     data-source="{{ url_for('page_classement', vue=vue, departement=(departement or None), mois=mois_param, fragment=1) }}"
+     class="space-y-space-md">
+
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-space-sm">
+<nav aria-label="Choisir le classement" class="flex w-full sm:w-auto p-1 rounded-full bg-surface-container-low border border-outline-variant/30">
+{% for cle, libelle, court, icone in onglets %}
+<a data-classement-lien
+   href="{{ url_for('page_classement', vue=cle, mois=mois_param) }}#classement"
+   {% if vue == cle %}aria-current="page"{% endif %}
+   class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-space-sm sm:px-space-md py-2 rounded-full font-headline-md text-[13px] sm:text-[14px] font-semibold whitespace-nowrap transition-all
+          {{ 'bg-surface-container-lowest text-brand-deep shadow-sm' if vue == cle else 'text-on-surface-variant hover:text-slate-midnight' }}">
+<span class="material-symbols-outlined text-[18px] hidden sm:inline-block">{{ icone }}</span><span class="sm:hidden">{{ court }}</span><span class="hidden sm:inline">{{ libelle }}</span>
+</a>
+{% endfor %}
+</nav>
+
+{% if vue == 'departement' and departements %}
+<form method="get" action="{{ url_for('page_classement') }}#classement" data-classement-departement class="flex items-center gap-space-xs">
+<input type="hidden" name="vue" value="departement">
+{% if mois_param %}<input type="hidden" name="mois" value="{{ mois_param }}">{% endif %}
+<label for="classement-departement" class="sr-only">Département</label>
+<select id="classement-departement" name="departement" class="pw-select !py-2 !rounded-full !text-[14px] font-semibold min-w-[12rem]">
+{% for d in departements %}<option value="{{ d }}" {% if d == departement %}selected{% endif %}>{{ d }}</option>{% endfor %}
+</select>
+<noscript><button type="submit" class="pw-btn pw-btn-sm pw-btn-neutral">Voir</button></noscript>
+</form>
+{% endif %}
+</div>
+
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+{% if vue == 'departement' %}
+  {% if departement %}Clics validés des partageurs inscrits <strong class="text-slate-midnight font-semibold">{{ dans_departement }}</strong>.{% else %}Aucun département n'a encore de participant ce mois-ci.{% endif %}
+{% elif vue == 'revelation' %}
+  Partageurs inscrits depuis moins de 30 jours{{ ' à la fin du mois' if not en_cours }}. De quoi se faire une place sans attendre.
+{% else %}
+  Clics validés {{ 'depuis le 1er ' ~ nom_mois if en_cours else 'du mois ' ~ de_mois }}, dans tout le pays.
+{% endif %}
+{% if donnees.total %}<span class="whitespace-nowrap">{{ donnees.total | nombre }} participant{{ 's' if donnees.total > 1 }} classé{{ 's' if donnees.total > 1 }}.</span>{% endif %}
+</p>
+
+{% if lot_departement %}
+<div class="flex items-start gap-space-sm rounded-2xl border px-space-md py-space-sm {{ 'bg-success-light border-success/25' if lot_departement.ouvert else 'bg-surface-container-lowest border-outline-variant/40' }}">
+<span class="material-symbols-outlined text-[22px] shrink-0 {{ 'text-success' if lot_departement.ouvert else 'text-amber-rich' }}" aria-hidden="true">{{ 'verified' if lot_departement.ouvert else 'lock' }}</span>
+<p class="font-body-sm text-body-sm text-slate-midnight">
+{% if lot_departement.ouvert %}
+<strong class="font-semibold">Lot débloqué : {{ lot_departement.texte }}.</strong> Il va au mieux classé du département qui n'a pas déjà gagné ailleurs.
+{% elif lot_departement.plafonne %}
+<strong class="font-semibold">Assez de participants, mais d'autres départements sont devant.</strong> Les lots vont aux départements qui comptent le plus de participants actifs : invitez les vôtres.
+{% else %}
+<strong class="font-semibold">Encore {{ lot_departement.manque }} participant{{ 's' if lot_departement.manque > 1 }} pour débloquer le lot : {{ lot_departement.texte }}.</strong> Seuls comptent ceux qui remplissent les conditions de récompense.
+{% endif %}
+</p>
+</div>
+{% endif %}
+
+{% if lignes %}
+{# ----- Podium : 2e, 1er, 3e ----- #}
+{% set medailles = {
+  1: ('bg-amber-rich', 'from-amber-soft via-amber-soft/40 to-surface-container-lowest', 'border-amber-vibrant/50', 'shadow-xl shadow-amber-rich/15'),
+  2: ('bg-[#64748B]', 'from-surface-container-low to-surface-container-lowest', 'border-outline-variant/40', 'shadow-md'),
+  3: ('bg-[#9A3412]', 'from-[#FFF1E6] to-surface-container-lowest', 'border-[#FDBA8C]/60', 'shadow-md'),
+} %}
+<ol class="flex justify-center gap-space-xs sm:gap-space-md items-end pt-space-md" aria-label="Podium">
+{% for idx in [1, 0, 2] %}{% if idx < podium | length %}{% set l = podium[idx] %}{% set m = medailles[l.rang] %}
+<li class="relative flex-1 basis-0 min-w-0 max-w-[16rem] rounded-3xl border {{ m[2] }} bg-gradient-to-b {{ m[1] }} {{ m[3] }} px-space-xs sm:px-space-md pb-space-md text-center flex flex-col items-center
+           {{ 'pt-space-xl sm:pt-space-2xl md:-translate-y-4' if l.rang == 1 else 'pt-space-lg sm:pt-space-xl' }}">
+<span class="absolute -top-4 left-1/2 -translate-x-1/2 w-9 h-9 rounded-full {{ m[0] }} text-white font-headline-md text-[15px] font-extrabold flex items-center justify-center ring-4 ring-background shadow-md"
+      aria-label="{{ l.rang }}{{ 're' if l.rang == 1 else 'e' }} place">{{ l.rang }}</span>
+{% if l.rang == 1 %}<span class="material-symbols-outlined text-[22px] text-amber-rich mb-1" aria-hidden="true">emoji_events</span>{% endif %}
+<span class="flex items-center justify-center rounded-full text-white font-headline-md font-extrabold ring-4 ring-surface-container-lowest shadow-md
+             {{ 'w-14 h-14 sm:w-20 sm:h-20 text-[22px] sm:text-[28px]' if l.rang == 1 else 'w-12 h-12 sm:w-16 sm:h-16 text-[18px] sm:text-[22px]' }}"
+      style="background-color: {{ l.teinte }}" aria-hidden="true">{{ l.initiale }}</span>
+<span class="mt-space-xs w-full font-headline-md text-[14px] sm:text-headline-sm font-bold text-slate-midnight truncate">{{ l.nom }}</span>
+<span class="w-full inline-flex items-center justify-center gap-0.5 font-caption text-[11px] sm:text-caption text-on-surface-variant truncate">
+<span class="material-symbols-outlined text-[14px] hidden sm:inline-block" aria-hidden="true">location_on</span>{{ l.commune or 'Bénin' }}
+</span>
+<span class="mt-space-sm font-label-numeric-md sm:font-label-numeric-lg text-[18px] sm:text-label-numeric-lg font-bold {{ 'text-amber-rich' if l.rang == 1 else 'text-brand-deep' }}">{{ l.clics | nombre }}</span>
+<span class="font-caption text-[11px] sm:text-caption text-on-surface-variant">clics validés</span>
+{% if l.evolution %}<span class="mt-1.5">{% include "_blocs/classement_evolution.html" %}</span>{% endif %}
+</li>
+{% endif %}{% endfor %}
+</ol>
+
+{# ----- Suite du top 10 ----- #}
+{% if suite %}
+{% set meilleur = lignes[0].clics or 1 %}
+<ol class="rounded-3xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm divide-y divide-outline-variant/20 overflow-hidden">
+{% for l in suite %}
+<li value="{{ l.rang }}" class="flex items-center gap-space-xs sm:gap-space-sm px-space-sm sm:px-space-md py-3 hover:bg-surface-container-low/60 transition-colors">
+<span class="w-6 sm:w-7 shrink-0 text-center font-label-numeric-md text-[15px] font-bold text-on-surface-variant">{{ l.rang }}</span>
+<span class="w-10 h-10 shrink-0 rounded-full text-white font-headline-md text-[15px] font-bold flex items-center justify-center" style="background-color: {{ l.teinte }}" aria-hidden="true">{{ l.initiale }}</span>
+<span class="flex-1 min-w-0">
+<span class="block font-headline-md text-[15px] font-semibold text-slate-midnight truncate">{{ l.nom }}</span>
+<span class="block font-caption text-caption text-on-surface-variant truncate">{{ l.commune or 'Bénin' }}</span>
+</span>
+<span class="hidden md:block w-28 shrink-0 h-1.5 rounded-full bg-surface-container overflow-hidden" aria-hidden="true">
+<span class="block h-full rounded-full bg-brand-primary/70" style="width: {{ [((l.clics / meilleur) * 100) | round(0, 'floor'), 4] | max }}%"></span>
+</span>
+<span class="shrink-0 sm:w-16 text-right">
+<span class="block font-label-numeric-md text-[15px] font-bold text-slate-night">{{ l.clics | nombre }}</span>
+<span class="block font-caption text-[11px] text-on-surface-variant">clics</span>
+</span>
+<span class="shrink-0 sm:w-[4.5rem] flex justify-end">{% if l.evolution %}{% include "_blocs/classement_evolution.html" %}{% endif %}</span>
+</li>
+{% endfor %}
+</ol>
+{% endif %}
+
+{% else %}
+<div class="rounded-3xl border border-dashed border-outline-variant/60 bg-surface-container-lowest px-space-md py-space-xl text-center">
+<span class="mx-auto w-14 h-14 rounded-2xl bg-brand-light text-brand-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[28px]" aria-hidden="true">leaderboard</span>
+</span>
+<p class="mt-space-sm font-headline-md text-headline-sm font-bold text-slate-midnight">
+{% if vue == 'revelation' %}Aucun nouveau partageur classé pour l'instant{% elif vue == 'departement' %}Pas encore de classement dans ce département{% else %}Le classement démarre avec les premiers clics validés{% endif %}
+</p>
+<p class="mt-1 font-body-sm text-body-sm text-on-surface-variant max-w-md mx-auto">
+Les places se prennent dès qu'un partageur inscrit au classement reçoit ses premiers clics validés du mois.
+</p>
+</div>
+{% endif %}
+
+<p class="flex items-center gap-space-xs font-caption text-caption text-on-surface-variant">
+{% if en_cours %}
+<span class="relative flex w-2 h-2 shrink-0" aria-hidden="true">
+<span class="absolute inline-flex h-full w-full rounded-full bg-success opacity-60 motion-safe:animate-ping"></span>
+<span class="relative inline-flex w-2 h-2 rounded-full bg-success"></span>
+</span>
+Mis à jour à {{ mis_a_jour.strftime('%H h %M') }}, actualisé toutes les 5 minutes.
+{% elif etat == 'officiel' %}
+<span class="material-symbols-outlined text-[16px] text-success" aria-hidden="true">verified</span>
+Résultats officiels {{ de_mois }}.
+{% else %}
+<span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span>
+Saison terminée, vérification en cours : ce classement est encore provisoire.
+{% endif %}
+</p>
+</div>

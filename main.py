@@ -1322,64 +1322,103 @@ def campagne_cible_utilisateur(camp, user):
 JOURS_MEMOIRE_SIGNALEMENT = 60
 
 
-def partageur_en_retrait(user_id):
-    """Le partageur est-il mal noté par les annonceurs ? Si oui, il ne voit
-    les nouvelles campagnes qu'après un délai (SystemConfig).
+# Nombre d'identifiants par requête pour les lectures groupées.
+TAILLE_LOT_LECTURE = 1000
+
+
+def par_lots(identifiants, taille=TAILLE_LOT_LECTURE):
+    """Découpe une liste d'identifiants en lots, pour les clauses IN."""
+    identifiants = list(identifiants)
+    for debut in range(0, len(identifiants), taille):
+        yield identifiants[debut:debut + taille]
+
+
+def partageurs_en_retrait(user_ids):
+    """Parmi ces partageurs, ceux qui sont mal notés par les annonceurs : ils
+    ne voient les nouvelles campagnes qu'après un délai (SystemConfig).
 
     Deux cas : au moins deux annonceurs différents l'ont noté « aucun
     contact » et ses notes négatives l'emportent sur les positives ; ou des
     clics lui ont été annulés après un signalement récent.
     """
-    notes = (
-        db.session.query(CampaignShare.note_annonceur, Campaign.user_id)
+    notes = {}
+    for sharer_id, note, annonceur_id in (
+        db.session.query(CampaignShare.sharer_id, CampaignShare.note_annonceur, Campaign.user_id)
         .join(Campaign, Campaign.id == CampaignShare.campaign_id)
-        .filter(CampaignShare.sharer_id == user_id, CampaignShare.note_annonceur.isnot(None))
+        .filter(CampaignShare.sharer_id.in_(user_ids), CampaignShare.note_annonceur.isnot(None))
         .all()
-    )
-    negatives = [annonceur for note, annonceur in notes if note == "aucun_contact"]
-    positives = sum(1 for note, _ in notes if note == "bons_contacts")
-    if len(set(negatives)) >= 2 and len(negatives) > positives:
-        return True
+    ):
+        notes.setdefault(sharer_id, []).append((note, annonceur_id))
+
+    en_retrait = set()
+    for sharer_id, recues in notes.items():
+        negatives = [annonceur for note, annonceur in recues if note == "aucun_contact"]
+        positives = sum(1 for note, _ in recues if note == "bons_contacts")
+        if len(set(negatives)) >= 2 and len(negatives) > positives:
+            en_retrait.add(sharer_id)
 
     limite = datetime.utcnow() - timedelta(days=JOURS_MEMOIRE_SIGNALEMENT)
-    return db.session.query(SignalementPartageur.id).join(
-        CampaignShare, CampaignShare.id == SignalementPartageur.campaign_share_id
-    ).filter(
-        CampaignShare.sharer_id == user_id,
-        SignalementPartageur.statut == "clics_annules",
-        SignalementPartageur.traite_le >= limite,
-    ).first() is not None
-
-
-def annonceurs_qui_excluent(user_id):
-    """Annonceurs dont ce partageur ne voit plus les nouvelles campagnes :
-    ils l'ont noté « aucun contact », ou l'admin l'a exclu de l'une de leurs
-    campagnes après un signalement."""
-    lignes = (
-        db.session.query(Campaign.user_id)
-        .join(CampaignShare, CampaignShare.campaign_id == Campaign.id)
+    signales = (
+        db.session.query(CampaignShare.sharer_id)
+        .join(SignalementPartageur, SignalementPartageur.campaign_share_id == CampaignShare.id)
         .filter(
-            CampaignShare.sharer_id == user_id,
+            CampaignShare.sharer_id.in_(user_ids),
+            SignalementPartageur.statut == "clics_annules",
+            SignalementPartageur.traite_le >= limite,
+        )
+        .distinct()
+        .all()
+    )
+    en_retrait.update(sharer_id for (sharer_id,) in signales)
+    return en_retrait
+
+
+def partageur_en_retrait(user_id):
+    """Même question pour un seul partageur."""
+    return user_id in partageurs_en_retrait([user_id])
+
+
+def annonceurs_qui_excluent(user_ids):
+    """Pour chacun de ces partageurs, les annonceurs dont il ne voit plus les
+    nouvelles campagnes : ils l'ont noté « aucun contact », ou l'admin l'a
+    exclu de l'une de leurs campagnes après un signalement."""
+    lignes = (
+        db.session.query(CampaignShare.sharer_id, Campaign.user_id)
+        .join(Campaign, CampaignShare.campaign_id == Campaign.id)
+        .filter(
+            CampaignShare.sharer_id.in_(user_ids),
             db.or_(CampaignShare.note_annonceur == "aucun_contact", CampaignShare.exclu.is_(True)),
         )
         .distinct()
         .all()
     )
-    return {annonceur_id for (annonceur_id,) in lignes}
+    exclusions = {}
+    for sharer_id, annonceur_id in lignes:
+        exclusions.setdefault(sharer_id, set()).add(annonceur_id)
+    return exclusions
+
+
+def contextes_visibilite(user_ids):
+    """Contexte de visibilité de chaque partageur, lu en quelques requêtes
+    quel que soit leur nombre : {id du partageur: contexte}."""
+    delai = SystemConfig.get_config().delai_campagnes_partageur_en_retrait or 0
+    contextes = {}
+    for lot in par_lots(user_ids):
+        en_retrait = partageurs_en_retrait(lot)
+        exclusions = annonceurs_qui_excluent(lot)
+        visible_apres = datetime.utcnow() - timedelta(hours=delai)
+        for user_id in lot:
+            contextes[user_id] = {
+                "annonceurs_exclus": exclusions.get(user_id, set()),
+                "visible_apres": visible_apres if user_id in en_retrait else None,
+            }
+    return contextes
 
 
 def contexte_visibilite(user):
     """Ce qu'il faut savoir une fois par requête pour filtrer les campagnes
     proposées à un partageur (voir campagne_indisponible_pour)."""
-    config = SystemConfig.get_config()
-    retrait = partageur_en_retrait(user.id)
-    return {
-        "annonceurs_exclus": annonceurs_qui_excluent(user.id),
-        "visible_apres": (
-            datetime.utcnow() - timedelta(hours=config.delai_campagnes_partageur_en_retrait or 0)
-            if retrait else None
-        ),
-    }
+    return contextes_visibilite([user.id])[user.id]
 
 
 def campagne_indisponible_pour(camp, user, contexte):
@@ -5290,12 +5329,16 @@ def partager_campagne_admin(campaign_id):
 
     # Les partageurs à qui la campagne n'est pas (encore) ouverte ne sont pas
     # prévenus : exclus par cet annonceur, ou mal notés (ils la verront plus tard).
-    partageurs_cibles = [
-        p for p in query.all()
-        if not campagne_indisponible_pour(camp, p, contexte_visibilite(p))
+    # Zones, notes et exclusions sont lues en une fois pour tout le monde : une
+    # requête par personne approchait le délai maximal du serveur (30 s).
+    candidats = query.options(db.selectinload(User.zones_supplementaires)).all()
+    contextes = contextes_visibilite(p.id for p in candidats)
+    ids_cibles = [
+        p.id for p in candidats
+        if not campagne_indisponible_pour(camp, p, contextes[p.id])
     ]
 
-    if not partageurs_cibles:
+    if not ids_cibles:
         flash(f"Aucun partageur trouvé dans les zones ciblées pour la campagne #{camp.id}.", "warning")
         return redirect(url_for("admin_validate"))
 
@@ -5306,26 +5349,23 @@ def partager_campagne_admin(campaign_id):
         f"Faites vite, d'autres partageurs de votre région peuvent en profiter avant vous !"
     )
 
-    for partageur in partageurs_cibles:
-        envoyer_notification(
-            partageur,
-            titre_notif,
-            message_notif,
-            category="success",
-            link=url_for("dashboard_partageur"),
-        )
+    lien_notif = url_for("dashboard_partageur")
+    creer_notifications(ids_cibles, titre_notif, message_notif, category="success", link=lien_notif)
 
     # 4️⃣ Marquage de la campagne comme partagée (empêche les doublons)
     camp.shared_to_partageurs = True
     camp.shared_at = datetime.utcnow()
     db.session.commit()
 
+    # 5️⃣ Les push partent en arrière-plan, une fois le partage enregistré
+    envoyer_push_groupe(ids_cibles, titre_notif, message_notif, link=lien_notif)
+
     logger.warning(
         "[ACTION ADMIN] Campagne #%d partagée à %d partageur(s) par admin id=%d",
-        campaign_id, len(partageurs_cibles), current_user.id
+        campaign_id, len(ids_cibles), current_user.id
     )
 
-    flash(f"Campagne #{camp.id} partagée avec succès à {len(partageurs_cibles)} partageur(s) !", "success")
+    flash(f"Campagne #{camp.id} partagée avec succès à {len(ids_cibles)} partageur(s) !", "success")
     return redirect(url_for("admin_validate"))  
 
 
@@ -8954,6 +8994,37 @@ def envoyer_notification(user, title, message, category="info", link=None, push_
     else:
         envoyer_push(user, title, message, link=link)
     return notif
+
+
+def creer_notifications(user_ids, title, message, category="info", link=None):
+    """La même notification pour de nombreux utilisateurs, écrite en une fois.
+    Comme envoyer_notification, ne fait aucun commit. Le push est à part :
+    voir envoyer_push_groupe, à appeler après le commit."""
+    db.session.add_all([
+        Notification(user_id=user_id, title=title, message=message,
+                     category=category, link=link, is_read=False)
+        for user_id in user_ids
+    ])
+
+
+def envoyer_push_groupe(user_ids, title, message, link=None):
+    """Push en arrière-plan à ceux de ces utilisateurs qui ont un appareil
+    abonné. À appeler après le commit : un échec ici n'annule rien."""
+    if not (VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY and VAPID_CLAIM_EMAIL):
+        return
+    try:
+        for lot in par_lots(user_ids):
+            abonnes = (
+                db.session.query(PushSubscription.user_id)
+                .filter(PushSubscription.user_id.in_(lot))
+                .distinct()
+                .all()
+            )
+            for (user_id,) in abonnes:
+                envoyer_push_async(user_id, title, message, link=link)
+    except Exception as e:
+        logger.error("[PUSH] Échec de l'envoi groupé : %s", e)
+        db.session.rollback()
 
 
 def notifier_admins_avec_permission(permission, title, message, category="info", link=None):

@@ -94,12 +94,12 @@ module.exports = {
         "space-xs": "0.5rem"
       },
       fontFamily: {
-        "label-numeric-lg": ["JetBrains Mono", "Mono Secours", "ui-monospace", "monospace"],
+        "label-numeric-lg": ["Plus Jakarta Sans", "Jakarta Secours", "system-ui", "sans-serif"],
         "display-hero-mobile": ["Plus Jakarta Sans", "Jakarta Secours", "system-ui", "sans-serif"],
         "body-xl": ["Inter", "Inter Secours", "system-ui", "sans-serif"],
         "headline-sm": ["Plus Jakarta Sans", "Jakarta Secours", "system-ui", "sans-serif"],
         "headline-md": ["Plus Jakarta Sans", "Jakarta Secours", "system-ui", "sans-serif"],
-        "label-numeric-md": ["JetBrains Mono", "Mono Secours", "ui-monospace", "monospace"],
+        "label-numeric-md": ["Plus Jakarta Sans", "Jakarta Secours", "system-ui", "sans-serif"],
         "display-hero": ["Plus Jakarta Sans", "Jakarta Secours", "system-ui", "sans-serif"],
         "body-sm": ["Inter", "Inter Secours", "system-ui", "sans-serif"],
         "body-md": ["Inter", "Inter Secours", "system-ui", "sans-serif"],

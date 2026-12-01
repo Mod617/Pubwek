@@ -234,7 +234,7 @@
                 <p class="rounded-xl bg-brand-light px-space-sm py-1.5 font-caption text-caption text-brand-deep">
                   Montant estimé à payer :
                   <strong class="font-label-numeric-md text-label-numeric-md"><span class="js-estimation-output">{{ "{:,.0f}".format(campaign.total_cost) }}</span> XOF</strong>
-                  <span class="opacity-70">(commission de {{ config.commission_rate | round(0) }}% incluse)</span>
+                  <span class="opacity-70">(commission de {{ config.commission_rate | round(0) | int }}% incluse)</span>
                 </p>
               {% endif %}
 
@@ -333,6 +333,10 @@
             <dd class="inline">{{ campaign.duration_days }} jour{{ 's' if campaign.duration_days > 1 else '' }}</dd></div>
           <div><dt class="inline font-semibold text-slate-midnight">Coût total :</dt>
             <dd class="inline">{{ "{:,.0f}".format(campaign.total_cost) }} XOF</dd></div>
+          {% if campaign.wallet_partiel_utilise %}
+          <div><dt class="inline font-semibold text-slate-midnight">Reste à régler :</dt>
+            <dd class="inline">{{ "{:,.0f}".format(reste_a_regler(campaign)) }} XOF</dd></div>
+          {% endif %}
         </dl>
         <p class="mt-1 font-caption text-caption text-on-surface-variant">
           Cette campagne ne sera envoyée aux modérateurs qu'une fois le paiement effectué.

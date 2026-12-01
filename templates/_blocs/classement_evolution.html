@@ -1,0 +1,11 @@
+{# Pastille d'evolution sur 24 h. Variable attendue : l (une ligne du classement). #}
+{% set styles = {
+  'monte': ('bg-success-light text-success-deep', 'trending_up', 'gagné sur 24 heures'),
+  'descend': ('bg-error-container text-on-error-container', 'trending_down', 'perdu sur 24 heures'),
+  'stable': ('bg-surface-container text-on-surface-variant', 'trending_flat', 'Même place qu\'hier'),
+  'nouveau': ('bg-brand-light text-brand-deep', 'bolt', 'Entrée dans le classement sur 24 heures'),
+} %}
+{% set s = styles[l.sens] %}
+<span class="pw-chip {{ s[0] }} !px-1.5" title="{% if l.sens in ('monte', 'descend') %}{{ l.evolution | replace('+', '') | replace('-', '') }} place(s) {{ s[2] }}{% else %}{{ s[2] }}{% endif %}">
+<span class="material-symbols-outlined text-[14px]" aria-hidden="true">{{ s[1] }}</span>{% if l.sens in ('monte', 'descend') %}{{ l.evolution }}{% elif l.sens == 'nouveau' %}Entrée{% else %}<span class="sr-only">{{ s[2] }}</span>{% endif %}
+</span>

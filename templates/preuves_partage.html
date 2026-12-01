@@ -42,7 +42,7 @@
       <!-- Partageur et campagne -->
       <div>
         <p class="font-headline-md text-body-md font-bold text-slate-midnight truncate">
-          {{ p.campaign_share.sharer.pseudo or p.campaign_share.sharer.email }}
+          {{ p.campaign_share.sharer.pseudo or p.campaign_share.sharer.email }}{% if p.campaign_share.sharer.code_public %} · {{ p.campaign_share.sharer.code_public }}{% endif %}
         </p>
         <p class="font-caption text-caption text-on-surface-variant truncate">
           #{{ p.campaign_share.campaign_id }} · {{ camp.promotion_detail or camp.promotion_type }}

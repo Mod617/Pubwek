@@ -1,3 +1,4 @@
+import secrets
 import hashlib
 import uuid
 
@@ -218,6 +219,23 @@ class DocumentCertification(db.Model):
 # 🧍 MODÈLES MÉTIERS ET SESSIONS UTILISATEURS
 # =========================================================================
 
+# Sans 0/O, 1/I/L : le code se lit et se dicte sans erreur.
+ALPHABET_CODE = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+
+
+def nouveau_code_public():
+    return "PW-" + "".join(secrets.choice(ALPHABET_CODE) for _ in range(6))
+
+
+def masquer_pseudo(pseudo):
+    """« jean.dupont482 » -> « je…482 » : assez pour reconnaître un message déjà
+    reçu, pas assez pour retrouver l'adresse e-mail."""
+    pseudo = pseudo or ""
+    if len(pseudo) < 4:
+        return "…"
+    return (pseudo[:2] if len(pseudo) >= 8 else "") + "…" + pseudo[-3:]
+
+
 class User(UserMixin, db.Model):
     __tablename__ = "users"
 
@@ -255,7 +273,14 @@ class User(UserMixin, db.Model):
     # reperer un partageur qui clique sur son propre lien de tracking.
     last_seen_ip = db.Column(db.String(45), nullable=True)
     whatsapp_number = db.Column(db.String(20), unique=True, nullable=True)
+    # Fabriqué à l'inscription à partir de l'adresse e-mail : jamais montré à un
+    # autre utilisateur ni au public. Il sert à l'admin et aux anciens liens de
+    # parrainage. Partout ailleurs, c'est code_public qui identifie le compte.
     pseudo = db.Column(db.String(50), nullable=True)
+    code_public = db.Column(db.String(12), nullable=True, unique=True, default=nouveau_code_public)
+    # Date d'attribution du code aux comptes créés avant lui (NULL sinon) : les
+    # partages plus anciens ont envoyé des messages qui portaient le pseudo.
+    code_public_le = db.Column(db.DateTime, nullable=True)
 
     # =========================================================================
     # 🆕 PORTEFEUILLE (partageurs) — solde crédité par les clics et le parrainage
@@ -295,6 +320,27 @@ class User(UserMixin, db.Model):
     disabled_by_admin_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
 
     # =========================================================================
+    # CLASSEMENT PUBLIC DU MOIS (page /classement)
+    #
+    # Participation volontaire : tant que la case n'est pas cochée, le compte
+    # n'apparaît nulle part dans le classement et ne peut rien y gagner.
+    #
+    # Le nom affiché est CHOISI par la personne (nom_classement). Ne jamais
+    # montrer User.pseudo en public : il est fabriqué à l'inscription à partir
+    # de l'adresse e-mail et dévoile souvent le vrai nom.
+    # nom_classement_cle est sa forme normalisée (sans accent, casse ni
+    # séparateur), unique, pour que deux noms ne se confondent pas.
+    #
+    # commerce_visible est l'équivalent pour les commerces à l'honneur : un
+    # compte à deux profils peut accepter l'un sans l'autre.
+    # =========================================================================
+    classement_visible = db.Column(db.Boolean, default=False, nullable=False)
+    classement_visible_le = db.Column(db.DateTime, nullable=True)
+    nom_classement = db.Column(db.String(20), nullable=True)
+    nom_classement_cle = db.Column(db.String(40), nullable=True, unique=True)
+    commerce_visible = db.Column(db.Boolean, default=False, nullable=False)
+
+    # =========================================================================
     # DEUX PROFILS SUR UN MÊME COMPTE (annonceur et partageur)
     #
     # role reste le profil ACTIF : tout le code qui teste current_user.role
@@ -307,6 +353,10 @@ class User(UserMixin, db.Model):
     profil_partageur_en_attente = db.Column(db.Boolean, nullable=False, default=False)
 
     PROFILS_PUBLICS = ("annonceur", "partageur")
+
+    def nom_pour_les_autres(self):
+        """Ce qu'un autre utilisateur peut lire : jamais le pseudo ni l'e-mail."""
+        return self.code_public or f"Partageur n° {self.id}"
 
     def liste_profils(self):
         """Profils du compte, le profil actif en premier."""
@@ -1631,6 +1681,16 @@ class SystemConfig(db.Model):
     # =========================================================================
     exiger_validation_partageur = db.Column(db.Boolean, default=True, nullable=False)
 
+    # Classement du mois : nombre minimum de jours avec au moins un clic
+    # validé pour pouvoir recevoir une récompense. Le classement affiche tout
+    # le monde, ce seuil ne joue que sur l'attribution des récompenses.
+    classement_jours_actifs_min = db.Column(db.Integer, nullable=False, default=10)
+    # Lots par département : il faut ce nombre de participants remplissant les
+    # conditions pour que le lot d'un département soit ouvert, et on n'ouvre
+    # pas plus de lots que ce plafond (les départements les plus actifs).
+    classement_participants_min = db.Column(db.Integer, nullable=False, default=5)
+    classement_lots_departement_max = db.Column(db.Integer, nullable=False, default=5)
+
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     @classmethod
@@ -1936,3 +1996,79 @@ class ReponseAnnonce(db.Model):
     @property
     def terminee(self):
         return bool(self.lue_le or self.repondu_le)
+
+
+class SaisonClassement(db.Model):
+    """Récompenses d'un mois de classement, saisies par l'admin.
+
+    Les récompenses changent d'un mois à l'autre : ce sont des textes libres
+    (« Un forfait internet de 10 Go », « 5 000 clics offerts »...). Un champ
+    vide n'est simplement pas affiché sur la page publique.
+    """
+    __tablename__ = "saisons_classement"
+
+    id = db.Column(db.Integer, primary_key=True)
+    mois = db.Column(db.String(7), unique=True, nullable=False, index=True)  # "2026-11"
+    recompense_premier = db.Column(db.String(160), nullable=True)
+    recompense_podium = db.Column(db.String(160), nullable=True)       # 2e et 3e places
+    recompense_departement = db.Column(db.String(160), nullable=True)  # départements qualifiés
+    recompense_revelation = db.Column(db.String(160), nullable=True)
+    recompense_commerces = db.Column(db.String(160), nullable=True)    # commerces à l'honneur
+    resultats_publies_le = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def recompenses(self):
+        """Liste (rang, libellé, récompense) des récompenses renseignées."""
+        lignes = (
+            ("premier", "1re place", self.recompense_premier),
+            ("podium", "2e et 3e places", self.recompense_podium),
+            ("departement", "Lot par département", self.recompense_departement),
+            ("revelation", "Révélation du mois", self.recompense_revelation),
+        )
+        return [(cle, libelle, texte) for cle, libelle, texte in lignes if texte and texte.strip()]
+
+class ExclusionClassement(db.Model):
+    """Compte écarté par l'admin du classement d'un mois, avec son motif."""
+    __tablename__ = "exclusions_classement"
+
+    id = db.Column(db.Integer, primary_key=True)
+    mois = db.Column(db.String(7), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    motif = db.Column(db.String(300), nullable=False)
+    admin_id = db.Column(db.Integer, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    __table_args__ = (UniqueConstraint("mois", "user_id", name="uq_exclusion_classement"),)
+
+
+class ResultatClassement(db.Model):
+    """Place officielle, figée à la publication des résultats d'un mois.
+
+    Un clic annulé ou un compte modifié après coup n'y change plus rien.
+    L'affichage public revérifie seulement que la personne accepte toujours
+    d'apparaître. `nom` sert de trace à l'admin si le compte disparaît.
+    """
+    __tablename__ = "resultats_classement"
+
+    id = db.Column(db.Integer, primary_key=True)
+    mois = db.Column(db.String(7), nullable=False, index=True)
+    categorie = db.Column(db.String(12), nullable=False)   # benin | departement | revelation | commerce
+    departement = db.Column(db.String(100), nullable=False, default="")
+    rang = db.Column(db.Integer, nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    nom = db.Column(db.String(150), nullable=False)
+    commune_affichee = db.Column(db.String(100), nullable=False, default="")
+    clics = db.Column(db.Integer, nullable=False, default=0)
+    jours = db.Column(db.Integer, nullable=False, default=0)
+    distinction = db.Column(db.String(20), nullable=True)   # commerces : contacte | fidele | nouveau
+    detail = db.Column(db.String(80), nullable=True)
+    recompense = db.Column(db.String(160), nullable=True)
+    remise_le = db.Column(db.DateTime, nullable=True)
+    remise_admin_id = db.Column(db.Integer, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    # Cette unicité bloque aussi une double publication simultanée.
+    __table_args__ = (
+        UniqueConstraint("mois", "categorie", "departement", "rang", name="uq_resultat_classement"),
+    )

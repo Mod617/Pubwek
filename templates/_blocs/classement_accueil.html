@@ -1,0 +1,52 @@
+{# ===========================================================================
+   Podium du mois sur la page d'accueil. Inclus seulement quand trois
+   partageurs au moins participent. Variable attendue : classement
+   (voir _classement_accueil dans main.py).
+   =========================================================================== #}
+<section class="py-space-xl bg-background">
+<div class="max-w-6xl mx-auto px-margin">
+<div data-pw-anim="monte" class="relative overflow-hidden rounded-[28px] bg-surface-container-lowest border border-outline-variant/30 shadow-xl shadow-slate-midnight/5 p-space-md sm:p-space-lg">
+<div class="absolute -top-20 -right-16 w-64 h-64 rounded-full bg-amber-vibrant/10 blur-3xl pointer-events-none"></div>
+<div class="relative grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-center">
+
+<div class="lg:col-span-5 space-y-space-sm">
+<span class="inline-flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-amber-soft">
+<span class="relative flex w-2 h-2 shrink-0" aria-hidden="true">
+<span class="absolute inline-flex h-full w-full rounded-full bg-amber-rich opacity-60 motion-safe:animate-ping"></span>
+<span class="relative inline-flex w-2 h-2 rounded-full bg-amber-rich"></span>
+</span>
+<span class="font-label-caps text-label-caps uppercase tracking-wider font-bold text-secondary">Classement en direct</span>
+</span>
+<h2 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-slate-night">Le podium {{ classement.de_mois }}</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+Chaque mois, les partageurs qui apportent le plus de vrais contacts aux commerces sont mis &agrave; l'honneur.
+{% if classement.saison and classement.saison.recompense_premier %}&Agrave; gagner pour la premi&egrave;re place : <strong class="text-slate-midnight font-semibold">{{ classement.saison.recompense_premier }}</strong>.{% endif %}
+</p>
+<a class="pw-btn pw-btn-md pw-btn-neutral" href="{{ url_for('page_classement') }}">
+Voir tout le classement <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</a>
+</div>
+
+<ol class="lg:col-span-7 space-y-space-xs">
+{% for l in classement.lignes %}
+<li class="flex items-center gap-space-sm rounded-2xl border px-space-sm sm:px-space-md py-space-sm
+           {{ 'bg-amber-soft/60 border-amber-vibrant/40' if l.rang == 1 else 'bg-canvas-cream border-outline-variant/30' }}">
+<span class="w-8 h-8 shrink-0 rounded-full text-white font-headline-md text-[14px] font-extrabold flex items-center justify-center
+             {{ 'bg-amber-rich' if l.rang == 1 else ('bg-[#64748B]' if l.rang == 2 else 'bg-[#9A3412]') }}">{{ l.rang }}</span>
+<span class="w-11 h-11 shrink-0 rounded-full text-white font-headline-md text-[17px] font-extrabold hidden sm:flex items-center justify-center shadow-sm" style="background-color: {{ l.teinte }}" aria-hidden="true">{{ l.initiale }}</span>
+<span class="flex-1 min-w-0">
+<span class="block font-headline-md text-body-md font-bold text-slate-midnight truncate">{{ l.nom }}</span>
+<span class="block font-caption text-caption text-on-surface-variant truncate">{{ l.commune or 'Bénin' }}</span>
+</span>
+<span class="text-right shrink-0">
+<span class="block font-label-numeric-md text-label-numeric-md font-bold {{ 'text-amber-rich' if l.rang == 1 else 'text-brand-deep' }}">{{ l.clics | nombre }}</span>
+<span class="block font-caption text-[11px] text-on-surface-variant">clics valid&eacute;s</span>
+</span>
+</li>
+{% endfor %}
+</ol>
+
+</div>
+</div>
+</div>
+</section>

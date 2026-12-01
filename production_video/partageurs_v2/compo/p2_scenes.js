@@ -65,7 +65,7 @@ function S5(t){
   const d=P(t,C.dash,.35);$('s5dash').style.opacity=d;
   const bal=Math.round(650*eo(P(t,C.dash+.3,1.3)));$('s5bal').textContent=bal.toLocaleString('fr-FR')+' FCFA';
   popIn($('s5min'),t,C.min,{dy:0});$('s5min').style.transform+=' rotate(8deg)';
-  document.querySelectorAll('#s5 .op').forEach((o,i)=>popIn(o,t,C.ops+i*.15,{dy:30}));
+  document.querySelectorAll('#s5 .op').forEach((o,i)=>popIn(o,t,Array.isArray(C.ops)?C.ops[i]:C.ops+i*.15,{dy:30}));
 }
 function S6(t){
   const C=X.s6||{t:.1,sub:.9,top:2.2,rank:4.6,tap:6.2,conf:.2};

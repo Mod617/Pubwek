@@ -46,13 +46,6 @@ MOIS_FR = (
     "août", "septembre", "octobre", "novembre", "décembre",
 )
 
-# Teintes des pastilles d'initiales : sombres et assez différentes en
-# luminosité pour rester lisibles avec un texte blanc.
-TEINTES_AVATAR = (
-    "#066FA7", "#08486E", "#B45309", "#0F766E", "#7C3AED",
-    "#BE185D", "#4338CA", "#15803D", "#9A3412", "#334155",
-)
-
 # Zone de classement : le DÉPARTEMENT de la zone principale, choisie à
 # l'inscription. Les communes ajoutées ensuite (zones_partageur) se changent à
 # volonté : les prendre en compte permettrait de se placer là où la
@@ -174,17 +167,6 @@ def vider_cache():
 # ---------------------------------------------------------------------------
 # Présentation : ce qu'une page publique a le droit de montrer
 # ---------------------------------------------------------------------------
-def initiale(texte):
-    for c in (texte or "").strip():
-        if c.isalnum():
-            return c.upper()
-    return "P"
-
-
-def teinte(identifiant):
-    return TEINTES_AVATAR[(identifiant or 0) % len(TEINTES_AVATAR)]
-
-
 NOM_FORME = re.compile(r"[^\W_][\w .\-]{1,18}[^\W_]", re.UNICODE)
 NOMS_RESERVES = ("pubwek", "admin", "moderateur", "support")
 
@@ -360,7 +342,7 @@ def lignes_du_mois(annee, mois, departement=None, revelation=False, frais=False)
         else:
             evo, sens = "=", "stable"
         nom = noms[l["id"]]
-        resultat.append({**l, "nom": nom, "rang": rang, "initiale": initiale(nom), "teinte": teinte(l["id"]),
+        resultat.append({**l, "nom": nom, "rang": rang,
                          "eligible": l["jours"] >= minimum and not l["mal_note"],
                          "evolution": evo, "sens": sens})
     return resultat
@@ -397,8 +379,8 @@ def _officiels(annee, mois, categorie, departement=""):
     ).order_by(ResultatClassement.rang).all()
     return [{
         "id": r.user_id, "rang": r.rang, "nom": noms[r.user_id], "commune": r.commune_affichee,
-        "clics": r.clics, "jours": r.jours, "eligible": True, "initiale": initiale(noms[r.user_id]),
-        "teinte": teinte(r.user_id), "evolution": None, "sens": "stable",
+        "clics": r.clics, "jours": r.jours, "eligible": True,
+        "evolution": None, "sens": "stable",
     } for r in lignes if r.user_id in noms]
 
 
@@ -563,8 +545,7 @@ def _fiche_commerce(user, distinction, detail):
     nom = nom_commerce(user)
     return {
         "id": user.id, "cle": distinction, "titre": TITRES_COMMERCE[distinction], "nom": nom,
-        "commune": "", "detail": detail, "initiale": initiale(nom),
-        "teinte": teinte(user.id), "logo": bool(user.logo),
+        "commune": "", "detail": detail, "logo": bool(user.logo),
     }
 
 

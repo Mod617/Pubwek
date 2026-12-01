@@ -221,7 +221,7 @@ Les r&eacute;compenses {{ de_mois }} seront annonc&eacute;es tr&egrave;s bient&o
 <ul class="mt-space-md space-y-space-sm">
 {% for c in commerces %}
 <li class="flex items-center gap-space-sm rounded-2xl border border-outline-variant/30 bg-canvas-cream p-space-sm">
-<span class="relative w-12 h-12 shrink-0 rounded-xl overflow-hidden text-white font-headline-md text-[17px] font-extrabold flex items-center justify-center shadow-sm" style="background-color: {{ c.teinte }}" aria-hidden="true">{{ c.initiale }}{% if c.logo %}<img src="{{ url_for('logo_commerce_classement', user_id=c.id) }}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover bg-white">{% endif %}</span>
+<span class="relative w-12 h-12 shrink-0 rounded-xl overflow-hidden shadow-sm" aria-hidden="true"><img src="{{ url_for('static', filename='images/avatars/annonceur.svg') }}" alt="" class="w-full h-full">{% if c.logo %}<img src="{{ url_for('logo_commerce_classement', user_id=c.id) }}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover bg-white">{% endif %}</span>
 <span class="min-w-0 flex-1">
 <span class="pw-chip {{ styles_titre[c.cle] }}">{{ c.titre }}</span>
 <span class="block mt-1 font-headline-md text-[15px] font-bold text-slate-midnight truncate">{{ c.nom }}</span>

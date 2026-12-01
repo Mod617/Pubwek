@@ -114,7 +114,7 @@
         <tr>
           <td>
             <span class="flex items-center gap-space-2xs font-semibold text-slate-midnight">
-              <span class="material-symbols-outlined text-[18px] text-on-surface-variant">account_circle</span>
+              <img src="{{ url_for('static', filename='images/avatars/partageur.svg') }}" alt="" class="w-8 h-8 shrink-0 rounded-full">
               <span>{{ p.pseudo }}{% if p.code %}<span class="block font-caption text-caption font-normal whitespace-nowrap text-on-surface-variant">{{ p.code }}</span>{% endif %}</span>
             </span>
           </td>

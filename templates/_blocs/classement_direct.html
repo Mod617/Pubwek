@@ -87,9 +87,8 @@
 <span class="absolute -top-4 left-1/2 -translate-x-1/2 w-9 h-9 rounded-full {{ m[0] }} text-white font-headline-md text-[15px] font-extrabold flex items-center justify-center ring-4 ring-background shadow-md"
       aria-label="{{ l.rang }}{{ 're' if l.rang == 1 else 'e' }} place">{{ l.rang }}</span>
 {% if l.rang == 1 %}<span class="material-symbols-outlined text-[22px] text-amber-rich mb-1" aria-hidden="true">emoji_events</span>{% endif %}
-<span class="flex items-center justify-center rounded-full text-white font-headline-md font-extrabold ring-4 ring-surface-container-lowest shadow-md
-             {{ 'w-14 h-14 sm:w-20 sm:h-20 text-[22px] sm:text-[28px]' if l.rang == 1 else 'w-12 h-12 sm:w-16 sm:h-16 text-[18px] sm:text-[22px]' }}"
-      style="background-color: {{ l.teinte }}" aria-hidden="true">{{ l.initiale }}</span>
+<img src="{{ url_for('static', filename='images/avatars/partageur.svg') }}" alt="" class="rounded-full ring-4 ring-surface-container-lowest shadow-md
+             {{ 'w-14 h-14 sm:w-20 sm:h-20' if l.rang == 1 else 'w-12 h-12 sm:w-16 sm:h-16' }}">
 <span class="mt-space-xs w-full font-headline-md text-[14px] sm:text-headline-sm font-bold text-slate-midnight truncate">{{ l.nom }}</span>
 <span class="w-full inline-flex items-center justify-center gap-0.5 font-caption text-[11px] sm:text-caption text-on-surface-variant truncate">
 <span class="material-symbols-outlined text-[14px] hidden sm:inline-block" aria-hidden="true">location_on</span>{{ l.commune or 'Bénin' }}
@@ -108,7 +107,7 @@
 {% for l in suite %}
 <li value="{{ l.rang }}" class="flex items-center gap-space-xs sm:gap-space-sm px-space-sm sm:px-space-md py-3 hover:bg-surface-container-low/60 transition-colors">
 <span class="w-6 sm:w-7 shrink-0 text-center font-label-numeric-md text-[15px] font-bold text-on-surface-variant">{{ l.rang }}</span>
-<span class="w-10 h-10 shrink-0 rounded-full text-white font-headline-md text-[15px] font-bold flex items-center justify-center" style="background-color: {{ l.teinte }}" aria-hidden="true">{{ l.initiale }}</span>
+<img src="{{ url_for('static', filename='images/avatars/partageur.svg') }}" alt="" class="w-10 h-10 shrink-0 rounded-full">
 <span class="flex-1 min-w-0">
 <span class="block font-headline-md text-[15px] font-semibold text-slate-midnight truncate">{{ l.nom }}</span>
 <span class="block font-caption text-caption text-on-surface-variant truncate">{{ l.commune or 'Bénin' }}</span>

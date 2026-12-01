@@ -2667,7 +2667,7 @@ def confirmer_paiement_wallet(campaign_id):
         flash("Accès refusé", "danger")
         return redirect(url_for("index"))
 
-    camp = db.session.get(Campaign, campaign_id)
+    camp = verrouiller_campagne(campaign_id)
     if not camp or camp.user_id != current_user.id:
         flash("Campagne introuvable.", "danger")
         return redirect(url_for("mes_campagnes"))
@@ -2686,12 +2686,7 @@ def confirmer_paiement_wallet(campaign_id):
     # 🆕 Verrou sur la ligne utilisateur pour débiter le portefeuille en
     # toute sécurité (même principe que demander_retrait).
     # =====================================================================
-    utilisateur = (
-        db.session.query(User)
-        .filter_by(id=current_user.id)
-        .with_for_update()
-        .first()
-    )
+    utilisateur = verrouiller_compte(current_user.id)
     if utilisateur is None:
         flash("Compte introuvable.", "danger")
         return redirect(url_for("mes_campagnes"))
@@ -2711,8 +2706,9 @@ def confirmer_paiement_wallet(campaign_id):
         transaction_type="campaign_payment",
         description=f"Utilisation du portefeuille pour le paiement de la campagne #{camp.id}"
     ))
-    db.session.commit()
 
+    # Aucun commit ici : le débit et l'état de la campagne sont enregistrés
+    # ensemble, pour qu'une coupure ne débite jamais sans payer.
     reste_a_payer = round(camp.total_cost - montant_wallet, 2)
 
     if reste_a_payer <= 0:
@@ -3346,6 +3342,9 @@ def appliquer_paiement_confirme(transaction, details=None):
     Retourne l'un de : "deja_traite", "campagne", "abonnement", "autre".
     Ne fait aucun commit : l'appelant décide du moment.
     """
+    # Le retour du navigateur et le webhook arrivent souvent ensemble.
+    if transaction.id:
+        transaction = verrouiller(Transaction, transaction.id) or transaction
     if transaction.status == "approved" and transaction.verified_at:
         return "deja_traite"
 
@@ -3355,7 +3354,7 @@ def appliquer_paiement_confirme(transaction, details=None):
         transaction.raw_response = details
 
     if transaction.campaign_id:
-        camp = db.session.get(Campaign, transaction.campaign_id)
+        camp = verrouiller_campagne(transaction.campaign_id)
         if camp:
             camp.paid = True
             camp.payment_status = "paid"
@@ -3400,6 +3399,7 @@ def appliquer_paiement_confirme(transaction, details=None):
                     message,
                     category="success",
                     link=url_for("mes_campagnes"),
+                    push_async=True,
                 )
         return "campagne"
 
@@ -4277,6 +4277,7 @@ def crediter_parrainage_partageur(parrain, filleul, ip_filleul):
     if montant <= 0:
         return False
 
+    parrain = verrouiller_compte(parrain.id) or parrain
     parrain.wallet_balance = (parrain.wallet_balance or 0.0) + montant
     db.session.add(WalletTransaction(
         user_id=parrain.id,
@@ -4297,6 +4298,7 @@ def crediter_parrainage_partageur(parrain, filleul, ip_filleul):
         ),
         category="success",
         link=url_for("mes_retraits"),
+        push_async=True,
     )
     logger.info(
         "[PARRAINAGE PARTAGEUR] %s gagne %.2f FCFA grâce à l'inscription de %s.",
@@ -5464,7 +5466,7 @@ def instructions_partage(campaign_id):
 @limiter.limit("60 per hour")
 def refuse_campaign(campaign_id):
     verifier_droits_admin("valider_campagnes")
-    camp = db.session.get(Campaign, campaign_id)
+    camp = verrouiller_campagne(campaign_id)
     if not camp:
         flash("Campagne introuvable.", "danger")
         return redirect(url_for("admin_validate"))
@@ -5535,7 +5537,7 @@ def refuse_campaign(campaign_id):
 def validate_campaign(campaign_id):
     verifier_droits_admin("valider_campagnes")
 
-    camp = db.session.get(Campaign, campaign_id)
+    camp = verrouiller_campagne(campaign_id)
     if not camp:
         flash("Campagne introuvable.", "danger")
         return redirect(url_for("admin_validate"))
@@ -5564,7 +5566,11 @@ def validate_campaign(campaign_id):
     )
 
     # 2️⃣ Gestion de la commission de parrainage (uniquement premier achat)
+    # Comptes réservés avant de lire has_launched_first_campaign : deux
+    # premières campagnes validées ensemble ne paient le parrain qu'une fois.
     annonceur = db.session.get(User, camp.user_id)
+    if annonceur:
+        verrouiller_comptes([annonceur.id, annonceur.referrer_id])
     parrain_notifie_str = ""
 
     if annonceur:
@@ -5607,6 +5613,7 @@ def validate_campaign(campaign_id):
                     ),
                     category="success",
                     link=url_for("mes_retraits"),
+                    push_async=True,
                 )
 
                 parrain_notifie_str = f" (Parrain {parrain.pseudo or parrain.email} récompensé de {gain_parrain:.0f} FCFA)"
@@ -5626,6 +5633,7 @@ def validate_campaign(campaign_id):
             f"Votre campagne « {camp.promotion_detail or f'#{camp.id}'} » a été validée et est maintenant active !",
             category="success",
             link=url_for("mes_campagnes"),
+            push_async=True,
         )
 
     db.session.commit()
@@ -5662,7 +5670,7 @@ def partager_campagne_admin(campaign_id):
 
     # Ligne verrouillée : un second clic, ou un autre admin au même instant,
     # attend la fin du partage et trouve la campagne déjà partagée.
-    camp = db.session.get(Campaign, campaign_id, with_for_update=True)
+    camp = verrouiller_campagne(campaign_id)
     if not camp:
         flash("Campagne introuvable.", "danger")
         return redirect(url_for("admin_validate"))
@@ -5827,7 +5835,7 @@ def admin_remboursements():
 def traiter_remboursement(refund_id):
     verifier_droits_admin("gerer_remboursements")
 
-    demande = db.session.get(RefundRequest, refund_id)
+    demande = verrouiller(RefundRequest, refund_id)
     if not demande:
         flash("Demande de remboursement introuvable.", "danger")
         return redirect(url_for("admin_remboursements"))
@@ -5836,7 +5844,7 @@ def traiter_remboursement(refund_id):
         flash("Cette demande a déjà été traitée.", "warning")
         return redirect(url_for("admin_remboursements"))
 
-    camp = db.session.get(Campaign, demande.campaign_id)
+    camp = verrouiller_campagne(demande.campaign_id)
     if not camp:
         flash("Campagne associée introuvable.", "danger")
         return redirect(url_for("admin_remboursements"))
@@ -5849,12 +5857,7 @@ def traiter_remboursement(refund_id):
     # demander_retrait) : un double-clic ou deux workers simultanés ne
     # doivent jamais créditer deux fois le même remboursement.
     # =====================================================================
-    annonceur = (
-        db.session.query(User)
-        .filter_by(id=demande.user_id)
-        .with_for_update()
-        .first()
-    )
+    annonceur = verrouiller_compte(demande.user_id)
     if not annonceur:
         flash("Compte de l'annonceur introuvable.", "danger")
         return redirect(url_for("admin_remboursements"))
@@ -5891,6 +5894,7 @@ def traiter_remboursement(refund_id):
         ),
         category="success",
         link=url_for("mes_campagnes"),
+        push_async=True,
     )
     db.session.commit()
 
@@ -6677,6 +6681,51 @@ def evaluer_clic(share, camp, ip, user_agent, config, maintenant=None):
     return True, None
 
 
+# =========================================================================
+# VERROUS : SOLDES ET COMPTEURS
+#
+# Un solde ou un compteur se lit, se calcule puis s'écrit. Si deux requêtes
+# le font au même instant, la seconde écrase la première : un gain disparaît,
+# un retrait n'est pas déduit, un remboursement part deux fois. On réserve
+# donc la ligne AVANT de la lire, jusqu'au commit.
+#
+# Règles pour ne jamais se bloquer mutuellement :
+#   1. toujours dans cet ordre : demande (retrait, preuve, signalement,
+#      remboursement, paiement), puis campagne, puis compte ;
+#   2. plusieurs campagnes ou comptes : par identifiant croissant ;
+#   3. lire ce qui décide (déjà payé, déjà traité, solde) APRÈS le verrou.
+#
+# populate_existing() est indispensable : sans lui, un objet déjà chargé
+# (current_user par exemple) garde son ancien solde malgré le verrou.
+# Tant qu'une ligne est réservée, les push partent avec push_async=True : un
+# serveur de push lent ne doit pas faire attendre les autres.
+# key_share=True laisse passer les insertions qui ne font que référencer la
+# ligne (une notification pour ce compte, un clic sur cette campagne).
+# =========================================================================
+def verrouiller(modele, identifiant):
+    """Réserve une ligne et la relit. Retourne l'objet, ou None."""
+    return (
+        db.session.query(modele)
+        .filter(modele.id == identifiant)
+        .populate_existing()
+        .with_for_update(key_share=True)
+        .first()
+    )
+
+
+def verrouiller_campagne(campaign_id):
+    return verrouiller(Campaign, campaign_id)
+
+
+def verrouiller_compte(user_id):
+    return verrouiller(User, user_id)
+
+
+def verrouiller_comptes(user_ids):
+    """Réserve plusieurs comptes, par identifiant croissant."""
+    return {i: verrouiller_compte(i) for i in sorted({i for i in user_ids if i is not None})}
+
+
 def recompense_pour(camp, config):
     """Montant reversé au partageur pour un clic, selon le type de contenu.
 
@@ -6782,7 +6831,15 @@ def enregistrer_clic(share, camp, link_type):
     incident de journalisation ne doit pas casser le parcours du client final.
     """
     try:
-        config = SystemConfig.get_config()
+        # Un visiteur ne doit jamais rester bloqué derrière un verrou : passé
+        # ce délai, le clic est abandonné et il est redirigé normalement.
+        if db.engine.dialect.name == "postgresql":
+            db.session.execute(db.text("SET LOCAL lock_timeout = '8s'"))
+        # Les clics d'une même campagne passent un par un : compteurs, quota,
+        # plafonds et doublons sont lus une fois la campagne réservée.
+        camp = verrouiller_campagne(camp.id)
+        db.session.refresh(share)
+        config = db.session.query(SystemConfig).populate_existing().first() or SystemConfig.get_config()
         # Le quota du jour doit être recalculé avant toute décision
         if camp.is_active and camp.paid and camp.validated:
             camp.verifier_et_reset_quota_journalier()
@@ -6821,7 +6878,7 @@ def enregistrer_clic(share, camp, link_type):
             # globalement, OU si la preuve du jour est déjà validée (clic
             # tardif après validation admin).
             if not config.exiger_preuve_partage or preuve_jour_validee(share.id, jour):
-                sharer = db.session.get(User, share.sharer_id)
+                sharer = verrouiller_compte(share.sharer_id)
                 recompense = recompense_pour(camp, config)
                 if sharer and recompense > 0:
                     sharer.wallet_balance = (sharer.wallet_balance or 0.0) + recompense
@@ -6892,6 +6949,7 @@ def enregistrer_clic(share, camp, link_type):
                     ),
                     category="info",
                     link=url_for("campagne_partageurs", campaign_id=camp.id),
+                    push_async=True,
                 )
 
         db.session.commit()
@@ -7015,7 +7073,10 @@ def crediter_clics_du_jour(share, day_number):
     quand la preuve de fin de journée de ce jour vient d'être validée.
     Retourne (nombre_de_clics_credites, montant_total_verse).
     """
-    camp = share.campaign
+    # Campagne puis compte réservés avant de lire les clics : un clic en train
+    # d'arriver est soit déjà enregistré, soit verra la preuve validée.
+    camp = verrouiller_campagne(share.campaign_id)
+    sharer = verrouiller_compte(share.sharer_id)
     config = SystemConfig.get_config()
     clics = (
         CampaignClick.query
@@ -7030,7 +7091,6 @@ def crediter_clics_du_jour(share, day_number):
     if not clics:
         return 0, 0.0
 
-    sharer = db.session.get(User, share.sharer_id)
     maintenant = datetime.utcnow()
     total = 0.0
 
@@ -7066,16 +7126,20 @@ def crediter_tous_les_clics_en_attente():
     Retourne (nombre_de_clics_credites, montant_total_verse).
     """
     config = SystemConfig.get_config()
-    clics = (
-        CampaignClick.query
-        .filter(
-            CampaignClick.is_paid.is_(True),
-            CampaignClick.rewarded_at.is_(None),
-        )
-        .all()
+    en_attente = db.session.query(CampaignClick).filter(
+        CampaignClick.is_paid.is_(True),
+        CampaignClick.rewarded_at.is_(None),
     )
+    # Attend la fin des clics en cours (chacun réserve sa campagne), puis
+    # réserve les comptes concernés.
+    db.session.query(Campaign.id).filter(Campaign.paid.is_(True)).order_by(Campaign.id).with_for_update(key_share=True).all()
+    clics = en_attente.order_by(CampaignClick.id).all()
     if not clics:
         return 0, 0.0
+    verrouiller_comptes(
+        sharer_id for (sharer_id,) in db.session.query(CampaignShare.sharer_id).distinct().filter(
+            CampaignShare.id.in_(en_attente.with_entities(CampaignClick.campaign_share_id)))
+    )
 
     maintenant = datetime.utcnow()
     total = 0.0
@@ -7122,7 +7186,7 @@ def valider_preuve_partage(proof_id, decision):
     if decision not in ("valider", "rejeter"):
         abort(404)
 
-    preuve = CampaignShareProof.query.get_or_404(proof_id)
+    preuve = verrouiller(CampaignShareProof, proof_id) or abort(404)
 
     if preuve.status != "en_attente":
         flash("Cette preuve a déjà été traitée.", "warning")
@@ -7135,8 +7199,10 @@ def valider_preuve_partage(proof_id, decision):
     camp = share.campaign if share else None
 
     if decision == "valider":
+        # Réservée avant d'écrire le statut : voir crediter_clics_du_jour.
+        if share:
+            verrouiller_campagne(share.campaign_id)
         preuve.status = "validee"
-        db.session.commit()
 
         # Une seule preuve est désormais exigée par jour : sa validation
         # déclenche systématiquement le crédit des clics de ce jour.
@@ -7666,12 +7732,7 @@ def demander_retrait():
         return redirect(url_for(dashboard_retour))
 
     # 3️⃣ Verrouillage de la ligne utilisateur pour toute la durée de l'opération.
-    utilisateur = (
-        db.session.query(User)
-        .filter_by(id=current_user.id)
-        .with_for_update()
-        .first()
-    )
+    utilisateur = verrouiller_compte(current_user.id)
     if utilisateur is None:
         flash("Compte introuvable.", "danger")
         return redirect(url_for(dashboard_retour))
@@ -7773,12 +7834,7 @@ def confirmer_retrait_manuel(withdrawal_id):
 
     # Verrou sur la demande : deux clics rapprochés de l'admin (ou deux workers)
     # pourraient sinon la traiter deux fois — donc rembourser ou payer en double.
-    demande = (
-        db.session.query(WithdrawalRequest)
-        .filter_by(id=withdrawal_id)
-        .with_for_update()
-        .first()
-    )
+    demande = verrouiller(WithdrawalRequest, withdrawal_id)
     if not demande:
         flash("Demande introuvable.", "danger")
         return redirect(url_for("admin_retraits"))
@@ -7854,12 +7910,7 @@ def refuser_retrait(withdrawal_id):
 
     # Verrou sur la demande : deux clics rapprochés de l'admin (ou deux workers)
     # pourraient sinon la traiter deux fois — donc rembourser ou payer en double.
-    demande = (
-        db.session.query(WithdrawalRequest)
-        .filter_by(id=withdrawal_id)
-        .with_for_update()
-        .first()
-    )
+    demande = verrouiller(WithdrawalRequest, withdrawal_id)
     if not demande:
         flash("Demande introuvable.", "danger")
         return redirect(url_for("admin_retraits"))
@@ -7875,7 +7926,7 @@ def refuser_retrait(withdrawal_id):
 
     try:
         # 🆕 Recrédit intégral du portefeuille du partageur
-        partageur = db.session.get(User, demande.user_id)
+        partageur = verrouiller_compte(demande.user_id)
         if partageur:
             partageur.wallet_balance = (partageur.wallet_balance or 0.0) + demande.amount
             db.session.add(WalletTransaction(
@@ -9112,8 +9163,9 @@ def annuler_clics_partage(share, reprendre_gains, nombre=None):
 
     Ne fait pas de commit. Retourne (clics_annules, montant_repris).
     """
-    camp = share.campaign
-    clics = CampaignClick.query.filter_by(campaign_share_id=share.id, is_paid=True).all()
+    camp = verrouiller_campagne(share.campaign_id)
+    partageur = verrouiller_compte(share.sharer_id)
+    clics = CampaignClick.query.populate_existing().filter_by(campaign_share_id=share.id, is_paid=True).all()
     if nombre is not None:
         clics.sort(key=lambda c: (c.rewarded_at is None, c.clicked_at or datetime.min, c.id), reverse=True)
         clics = clics[:nombre]
@@ -9141,7 +9193,6 @@ def annuler_clics_partage(share, reprendre_gains, nombre=None):
     montant = 0.0
     if reprendre_gains and credites:
         montant = round(recompense_pour(camp, SystemConfig.get_config()) * len(credites), 2)
-        partageur = db.session.get(User, share.sharer_id)
         if partageur and montant > 0:
             partageur.wallet_balance = round((partageur.wallet_balance or 0.0) - montant, 2)
             db.session.add(WalletTransaction(
@@ -9155,12 +9206,7 @@ def annuler_clics_partage(share, reprendre_gains, nombre=None):
 
 
 def _signalement_en_attente(signalement_id):
-    signalement = (
-        db.session.query(SignalementPartageur)
-        .filter_by(id=signalement_id)
-        .with_for_update()
-        .first()
-    )
+    signalement = verrouiller(SignalementPartageur, signalement_id)
     if not signalement:
         flash("Signalement introuvable.", "danger")
         return None
@@ -9225,7 +9271,7 @@ def annuler_clics_signalement(signalement_id):
         return redirect(url_for("admin_signalements"))
 
     share = signalement.share
-    camp = share.campaign
+    camp = verrouiller_campagne(share.campaign_id)
     reprendre = request.form.get("reprendre_gains") == "1"
     exclure = request.form.get("exclure") == "1"
     note = bleach.clean((request.form.get("note_admin") or "").strip())[:2000]
@@ -9261,6 +9307,7 @@ def annuler_clics_signalement(signalement_id):
             f"Ils ne vous sont pas facturés et la diffusion continue jusqu'à votre objectif.",
             category="success",
             link=url_for("campagne_partageurs", campaign_id=camp.id),
+            push_async=True,
         )
     partageur = db.session.get(User, share.sharer_id)
     if partageur:
@@ -9282,7 +9329,7 @@ def annuler_clics_signalement(signalement_id):
         if note:
             message += f" Motif : {note}"
         envoyer_notification(partageur, "Clics annulés sur une campagne", message, category="danger",
-                             link=url_for("dashboard_partageur"))
+                             link=url_for("dashboard_partageur"), push_async=True)
 
     db.session.commit()
     logger.warning(

@@ -14,16 +14,23 @@
       <div class="relative">
         <div class="font-label-caps text-label-caps uppercase tracking-wider text-brand-bright font-bold">Campagne #{{ campaign.id }}</div>
         <p class="font-body-sm text-body-sm">{{ campaign.promotion_type | capitalize }} · {{ campaign.promotion_detail }}</p>
-        <div class="mt-space-xs font-label-caps text-label-caps uppercase tracking-wider text-white/70 font-bold">Montant total dû</div>
-        <div class="font-label-numeric-lg text-3xl font-extrabold tracking-tight">{{ "{:,.0f}".format(campaign.total_cost) }} XOF</div>
+        <div class="mt-space-xs font-label-caps text-label-caps uppercase tracking-wider text-white/70 font-bold">{{ 'Reste à régler' if deja_regle > 0 else 'Montant total dû' }}</div>
+        <div class="font-label-numeric-lg text-3xl font-extrabold tracking-tight">{{ "{:,.0f}".format(reste) }} XOF</div>
       </div>
     </div>
 
     <form action="{{ url_for('confirmer_paiement_wallet', campaign_id=campaign.id) }}" method="POST" id="walletPaymentForm" class="space-y-space-sm">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
+      {% if deja_regle > 0 %}
+      <p class="rounded-2xl bg-success-light p-space-sm font-body-sm text-body-sm text-success-deep">
+        Vous avez déjà réglé <strong>{{ "{:,.0f}".format(deja_regle) }} XOF</strong> de cette campagne avec votre portefeuille.
+        {% if reste > 0 %}Il ne manque que <strong>{{ "{:,.0f}".format(reste) }} XOF</strong>.{% else %}Il ne reste rien à payer : confirmez pour l'envoyer à la validation.{% endif %}
+      </p>
+      {% endif %}
+
       <!-- Option portefeuille -->
-      <label class="block rounded-2xl border-2 border-outline-variant/40 p-space-sm cursor-pointer transition-all" id="walletOptionBox" for="utiliser_wallet">
+      <label class="{{ 'block' if reste > 0 else 'hidden' }} rounded-2xl border-2 border-outline-variant/40 p-space-sm cursor-pointer transition-all" id="walletOptionBox" for="utiliser_wallet">
         <span class="flex items-center gap-space-xs">
           <input class="w-4 h-4 rounded border-outline-variant/60 text-brand-primary focus:ring-brand-primary/30"
                  type="checkbox" name="utiliser_wallet" id="utiliser_wallet" checked>
@@ -44,7 +51,13 @@
           <span class="text-on-surface-variant">Montant total de la campagne</span>
           <span class="font-label-numeric-md text-label-numeric-md font-bold text-slate-midnight">{{ "{:,.0f}".format(campaign.total_cost) }} XOF</span>
         </div>
-        <div class="flex items-center justify-between gap-space-xs" id="ligneWallet">
+        {% if deja_regle > 0 %}
+        <div class="flex items-center justify-between gap-space-xs">
+          <span class="text-on-surface-variant">Déjà réglé</span>
+          <span class="font-label-numeric-md text-label-numeric-md font-bold text-brand-deep">− {{ "{:,.0f}".format(deja_regle) }} XOF</span>
+        </div>
+        {% endif %}
+        <div class="{{ 'flex' if reste > 0 else 'hidden' }} items-center justify-between gap-space-xs" id="ligneWallet">
           <span class="text-on-surface-variant">Payé depuis le portefeuille</span>
           <span class="font-label-numeric-md text-label-numeric-md font-bold text-brand-deep">− {{ "{:,.0f}".format(montant_utilisable) }} XOF</span>
         </div>
@@ -56,7 +69,9 @@
 
       <div class="space-y-space-xs">
         <button type="submit" class="pw-btn pw-btn-md pw-btn-primary w-full" id="btnConfirmer">
-          {% if reste_a_payer <= 0 %}
+          {% if reste <= 0 %}
+            Envoyer ma campagne
+          {% elif reste_a_payer <= 0 %}
             Payer {{ "{:,.0f}".format(montant_utilisable) }} XOF avec mon portefeuille
           {% else %}
             Continuer : {{ "{:,.0f}".format(reste_a_payer) }} XOF via FedaPay
@@ -79,7 +94,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const valeurReste = document.getElementById("valeurReste");
   const btnConfirmer = document.getElementById("btnConfirmer");
 
-  const totalCost = {{ campaign.total_cost | float }};
+  const totalCost = {{ reste | float }};
   const montantUtilisable = {{ montant_utilisable | float }};
   const resteAvecWallet = {{ reste_a_payer | float }};
 
@@ -107,6 +122,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  if (totalCost <= 0) return;  // déjà entièrement réglée
   checkbox.addEventListener("change", majAffichage);
   majAffichage();
 });

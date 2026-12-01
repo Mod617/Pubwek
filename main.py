@@ -2496,6 +2496,71 @@ def campagne_en_attente():
 # ==========================================
 # ROUTE : PAYER / RELANCER PAIEMENT CAMPAGNE
 # ==========================================
+def libelle_paiement_portefeuille(campaign_id):
+    """Libellé du mouvement de portefeuille qui règle une campagne. C'est lui
+    qui permet de retrouver ce qui a déjà été réglé : ne pas le modifier."""
+    return f"Utilisation du portefeuille pour le paiement de la campagne #{campaign_id}"
+
+
+def regle_par_portefeuille(camp):
+    """Ce que l'annonceur a déjà réglé de cette campagne avec son portefeuille."""
+    total = db.session.query(func.sum(WalletTransaction.amount)).filter(
+        WalletTransaction.user_id == camp.user_id,
+        WalletTransaction.transaction_type == "campaign_payment",
+        WalletTransaction.description == libelle_paiement_portefeuille(camp.id),
+    ).scalar()
+    return round(max(0.0, -float(total or 0.0)), 2)
+
+
+def reste_a_regler(camp):
+    """Prix de la campagne moins ce que le portefeuille a déjà réglé."""
+    return round(max(0.0, (camp.total_cost or 0.0) - regle_par_portefeuille(camp)), 2)
+
+
+app.jinja_env.globals["reste_a_regler"] = reste_a_regler
+
+
+def part_portefeuille(solde, reste):
+    """Part du reste prise sur le portefeuille. Si elle ne couvre pas tout, le
+    complément est un nombre entier de FCFA : FedaPay n'accepte pas les
+    centimes, qui seraient sinon perdus ou bloqueraient le paiement."""
+    solde = max(0.0, solde or 0.0)
+    if solde >= reste:
+        return round(reste, 2)
+    return round(max(0.0, reste - math.ceil(round(reste - solde, 2))), 2)
+
+
+def crediter_trop_percu(camp, montant):
+    """Rend sur le portefeuille ce qui a été payé au-delà du prix d'une
+    campagne. Ne fait pas de commit ; moins d'un franc n'est pas rendu."""
+    montant = round(montant, 2)
+    if montant < 1:
+        return 0.0
+    annonceur = verrouiller_compte(camp.user_id)
+    if not annonceur:
+        return 0.0
+    annonceur.wallet_balance = round((annonceur.wallet_balance or 0.0) + montant, 2)
+    db.session.add(WalletTransaction(
+        user_id=annonceur.id,
+        amount=montant,
+        balance_after=annonceur.wallet_balance,
+        transaction_type="refund_credit",
+        description=f"Trop-perçu rendu pour la campagne #{camp.id}",
+    ))
+    montant_affiche = f"{montant:,.0f}".replace(",", " ")
+    envoyer_notification(
+        annonceur,
+        "Trop-perçu rendu",
+        f"Vous aviez payé {montant_affiche} FCFA de trop pour votre campagne #{camp.id}. "
+        f"Cette somme est revenue sur votre portefeuille.",
+        category="success",
+        link=url_for("mes_campagnes"),
+        push_async=True,
+    )
+    logger.warning("[PAIEMENT] Trop-perçu de %.2f FCFA rendu (campagne #%d, user_id=%d)", montant, camp.id, annonceur.id)
+    return montant
+
+
 def _lancer_paiement_fedapay(camp, montant):
     """Crée (ou réutilise) une transaction FedaPay pour le montant donné et
     redirige vers le lien de paiement. Factorisé pour être appelé aussi bien
@@ -2615,7 +2680,7 @@ def payer_campagne(campaign_id):
     #
     # Même formule exacte que nouvelle_campagne() / resoumettre_campagne().
     # =====================================================================
-    if not camp.paid and not camp.wallet_partiel_utilise:
+    if not camp.paid and not camp.wallet_partiel_utilise and not regle_par_portefeuille(camp):
         config_actuelle = SystemConfig.get_config()
 
         if camp.display_option == "A":
@@ -2641,20 +2706,24 @@ def payer_campagne(campaign_id):
     # 🆕 Portefeuille : si un solde existe, on propose à l'annonceur de
     # l'utiliser — jamais automatiquement, il choisit sur une page dédiée.
     # =====================================================================
+    # Un premier passage a pu régler une partie avec le portefeuille, sans que
+    # le complément FedaPay soit payé : on ne demande que ce qui manque.
     solde_wallet = current_user.wallet_balance or 0.0
-    if solde_wallet > 0:
-        montant_utilisable = min(solde_wallet, camp.total_cost)
-        reste_a_payer = round(camp.total_cost - montant_utilisable, 2)
+    reste = reste_a_regler(camp)
+    montant_utilisable = part_portefeuille(solde_wallet, reste)
+    if montant_utilisable > 0 or reste <= 0:
         return render_template(
             "confirmer_paiement_wallet.html",
             campaign=camp,
             solde_wallet=solde_wallet,
+            deja_regle=round(camp.total_cost - reste, 2),
+            reste=reste,
             montant_utilisable=montant_utilisable,
-            reste_a_payer=reste_a_payer,
+            reste_a_payer=round(reste - montant_utilisable, 2),
         )
 
-    # Pas de solde disponible : comportement inchangé, paiement intégral via FedaPay
-    return _lancer_paiement_fedapay(camp, camp.total_cost)
+    # Pas de solde disponible : tout ce qui manque passe par FedaPay
+    return _lancer_paiement_fedapay(camp, reste)
 
 
 # ==========================================
@@ -2677,10 +2746,11 @@ def confirmer_paiement_wallet(campaign_id):
         return redirect(url_for("mes_campagnes"))
 
     utiliser_wallet = request.form.get("utiliser_wallet") == "on"
+    reste = reste_a_regler(camp)
 
-    if not utiliser_wallet:
-        # L'annonceur a décliné : paiement intégral via FedaPay, comme avant.
-        return _lancer_paiement_fedapay(camp, camp.total_cost)
+    if not utiliser_wallet and reste > 0:
+        # L'annonceur a décliné : tout ce qui manque passe par FedaPay.
+        return _lancer_paiement_fedapay(camp, reste)
 
     # =====================================================================
     # 🆕 Verrou sur la ligne utilisateur pour débiter le portefeuille en
@@ -2692,26 +2762,31 @@ def confirmer_paiement_wallet(campaign_id):
         return redirect(url_for("mes_campagnes"))
 
     solde_actuel = utilisateur.wallet_balance or 0.0
-    montant_wallet = min(solde_actuel, camp.total_cost)
+    montant_wallet = part_portefeuille(solde_actuel, reste)
 
-    if montant_wallet <= 0:
+    if montant_wallet <= 0 and reste > 0:
         flash("Votre solde est insuffisant pour être appliqué. Redirection vers le paiement classique.", "warning")
-        return _lancer_paiement_fedapay(camp, camp.total_cost)
+        return _lancer_paiement_fedapay(camp, reste)
 
-    utilisateur.wallet_balance = solde_actuel - montant_wallet
-    db.session.add(WalletTransaction(
-        user_id=utilisateur.id,
-        amount=-montant_wallet,
-        balance_after=utilisateur.wallet_balance,
-        transaction_type="campaign_payment",
-        description=f"Utilisation du portefeuille pour le paiement de la campagne #{camp.id}"
-    ))
+    if montant_wallet > 0:
+        utilisateur.wallet_balance = round(solde_actuel - montant_wallet, 2)
+        db.session.add(WalletTransaction(
+            user_id=utilisateur.id,
+            amount=-montant_wallet,
+            balance_after=utilisateur.wallet_balance,
+            transaction_type="campaign_payment",
+            description=libelle_paiement_portefeuille(camp.id)
+        ))
 
     # Aucun commit ici : le débit et l'état de la campagne sont enregistrés
     # ensemble, pour qu'une coupure ne débite jamais sans payer.
-    reste_a_payer = round(camp.total_cost - montant_wallet, 2)
+    reste_a_payer = round(reste - montant_wallet, 2)
 
     if reste_a_payer <= 0:
+        # Tout ce que le portefeuille a réglé, en une ou plusieurs fois. Le
+        # prix a pu baisser entre-temps (campagne corrigée) : on rend l'écart.
+        total_portefeuille = regle_par_portefeuille(camp)
+        crediter_trop_percu(camp, total_portefeuille - camp.total_cost)
         # =================================================================
         # 🆕 Le portefeuille couvre l'intégralité du coût : la campagne est
         # marquée payée immédiatement, sans passer par FedaPay.
@@ -2732,7 +2807,7 @@ def confirmer_paiement_wallet(campaign_id):
             campaign_id=camp.id,
             reference=reference,
             fedapay_transaction_id=None,
-            amount=montant_wallet,
+            amount=min(total_portefeuille, camp.total_cost),
             currency="XOF",
             transaction_type="campaign_payment",
             status="approved",
@@ -2744,8 +2819,9 @@ def confirmer_paiement_wallet(campaign_id):
             camp.id, current_user.id, montant_wallet
         )
         flash(
-            f"Paiement effectué avec {montant_wallet:,.0f} XOF de votre portefeuille ! "
-            f"Votre campagne a été transmise pour validation.",
+            (f"Paiement effectué avec {montant_wallet:,.0f} XOF de votre portefeuille ! " if montant_wallet > 0
+             else "Votre campagne était déjà entièrement réglée. ")
+            + "Votre campagne a été transmise pour validation.",
             "success"
         )
         return redirect(url_for("mes_campagnes"))
@@ -3348,6 +3424,7 @@ def appliquer_paiement_confirme(transaction, details=None):
     if transaction.status == "approved" and transaction.verified_at:
         return "deja_traite"
 
+    premiere_fois = transaction.status != "approved"
     transaction.status = "approved"
     transaction.verified_at = datetime.utcnow()
     if isinstance(details, dict):
@@ -3356,6 +3433,13 @@ def appliquer_paiement_confirme(transaction, details=None):
     if transaction.campaign_id:
         camp = verrouiller_campagne(transaction.campaign_id)
         if camp:
+            # Payé en trop : campagne déjà payée par un autre moyen, ou ancien
+            # lien FedaPay au prix entier alors que le portefeuille en a réglé
+            # une partie. L'écart revient sur le portefeuille.
+            if premiere_fois:
+                trop = transaction.amount if camp.paid else (
+                    regle_par_portefeuille(camp) + transaction.amount - (camp.total_cost or 0.0))
+                crediter_trop_percu(camp, trop)
             camp.paid = True
             camp.payment_status = "paid"
             verrouiller_recompense_partageur(camp, SystemConfig.get_config())  # 🆕

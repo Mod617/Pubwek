@@ -145,9 +145,10 @@
       <span class="material-symbols-outlined text-[20px] text-brand-primary shrink-0">chat</span>
       <p class="font-caption text-caption text-on-surface-variant">
         Chaque client qui vous écrit sur WhatsApp arrive avec un message qui indique <strong class="text-slate-midnight">le code du partageur</strong>, par exemple PW-7K4Q2M.
-        Dites-nous qui vous amène de vrais clients : un partageur noté <strong class="text-slate-midnight">Aucun contact</strong>
-        ne verra plus vos prochaines campagnes. S'il obtient beaucoup de clics sans aucune conversation,
-        signalez-le : après vérification, ses clics sont annulés, non facturés et rendus à votre objectif.
+        Un client peut effacer ce message avant de vous écrire, et recevoir moins de messages que de clics est normal.
+        Dites-nous qui vous amène de vrais clients. <strong class="text-slate-midnight">Peu de contacts</strong> convient au partageur qui vous en amène quelques-uns.
+        <strong class="text-slate-midnight">Aucun contact</strong> est réservé à celui qui ne vous en amène aucun : il ne verra plus vos prochaines campagnes.
+        Si ses clics vous paraissent faux, signalez-le : après vérification, les faux clics sont annulés, non facturés et rendus à votre objectif.
       </p>
     </div>
     <!-- Tableau (a partir de sm) -->
@@ -274,13 +275,14 @@
         <div class="pw-modal-body">
           <p class="font-caption text-caption text-on-surface-variant">
             {{ p.pseudo }} a obtenu {{ p.total_clics }} clic{{ 's' if p.total_clics != 1 else '' }} sur cette campagne.
-            L'administration vérifie ses clics. S'ils ne viennent pas de clients réellement intéressés, ils sont annulés :
-            vous ne les payez pas et ils sont rendus à votre objectif.
+            Recevoir moins de messages que de clics est normal, et un client peut effacer le code du partageur avant
+            d'écrire : signalez seulement des clics qui vous paraissent faux. L'administration les vérifie. Ceux qui ne
+            viennent pas de personnes réellement intéressées sont annulés : vous ne les payez pas et ils sont rendus à votre objectif.
           </p>
           <div>
             <label class="pw-label" for="motif{{ p.share_id }}">Ce que vous avez constaté</label>
             <textarea name="motif" id="motif{{ p.share_id }}" class="pw-input resize-y" rows="3" required minlength="10"
-                      placeholder="Exemple : 80 clics mais seulement 2 messages reçus avec son code."></textarea>
+                      placeholder="Exemple : 80 clics en une heure, et aucun nouveau message ce jour-là, même sans code."></textarea>
           </div>
         </div>
         <div class="pw-modal-foot">

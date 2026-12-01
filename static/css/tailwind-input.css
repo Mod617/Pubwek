@@ -83,6 +83,7 @@
   }
   .pw-tile-value {
     @apply font-label-numeric-lg text-2xl font-extrabold tracking-tight text-slate-night;
+    word-spacing: 0.12em;
   }
   .pw-tile-note { @apply font-caption text-caption text-on-surface-variant; }
 
@@ -344,4 +345,11 @@
   ascent-override: 102.01%;
   descent-override: 30.00%;
   line-gap-override: 0%;
+}
+
+/* Nombres : l'espacement serré des montants rapprochait trop le chiffre de
+   son unité (« 0 FCFA ») ; on élargit seulement les espaces. */
+.font-label-numeric-lg,
+.font-label-numeric-md {
+  word-spacing: 0.12em;
 }

@@ -1516,7 +1516,8 @@ def contextes_visibilite(user_ids):
         for user_id in lot:
             contextes[user_id] = {
                 "annonceurs_exclus": exclusions.get(user_id, set()),
-                "visible_apres": visible_apres if user_id in en_retrait else None,
+                # Délai réglé à 0 : aucune attente, donc prévenu comme les autres.
+                "visible_apres": visible_apres if delai and user_id in en_retrait else None,
             }
     return contextes
 
@@ -5659,7 +5660,9 @@ def validate_campaign(campaign_id):
 def partager_campagne_admin(campaign_id):
     verifier_droits_admin("valider_campagnes")
 
-    camp = db.session.get(Campaign, campaign_id)
+    # Ligne verrouillée : un second clic, ou un autre admin au même instant,
+    # attend la fin du partage et trouve la campagne déjà partagée.
+    camp = db.session.get(Campaign, campaign_id, with_for_update=True)
     if not camp:
         flash("Campagne introuvable.", "danger")
         return redirect(url_for("admin_validate"))
@@ -5685,7 +5688,9 @@ def partager_campagne_admin(campaign_id):
     # 2️⃣ Recherche des partageurs confirmés dans ces zones
     # Les comptes à deux profils sont prévenus même s'ils sont en ce moment
     # sur leur profil annonceur.
-    query = User.query.filter(filtre_profil("partageur"), User.is_confirmed == True)
+    query = User.query.filter(
+        filtre_profil("partageur"), User.is_confirmed.is_(True), User.is_disabled.is_(False)
+    )
 
     # Sinon : provinces == "Toutes" et aucune commune précisée -> tous les partageurs confirmés
     query = filtrer_partageurs_par_zone(query, provinces_ciblees, communes_ciblees)
@@ -6592,14 +6597,15 @@ def evaluer_clic(share, camp, ip, user_agent, config, maintenant=None):
     # 6. Cet appareil (IP + navigateur) a-t-il déjà été payé sur ce partage,
     #    depuis le début de la campagne ? Pas de fenêtre de temps : un même
     #    appareil ne rapporte qu'une seule fois pour toute la durée de la
-    #    diffusion de la campagne.
+    #    diffusion de la campagne. Un clic annulé après un signalement compte
+    #    comme déjà payé : sinon le même appareil redeviendrait payable.
     deja_paye = (
         CampaignClick.query
         .filter(
             CampaignClick.campaign_share_id == share.id,
             CampaignClick.ip == ip,
             CampaignClick.user_agent == user_agent,
-            CampaignClick.is_paid.is_(True),
+            db.or_(CampaignClick.is_paid.is_(True), CampaignClick.rejection_reason == MOTIF_ANNULE),
         )
         .first()
     )
@@ -9096,10 +9102,11 @@ def supprimer_notifications_lues():
 # ==========================================
 # SIGNALEMENTS DE PARTAGEURS PAR LES ANNONCEURS
 # ==========================================
-def annuler_clics_partage(share, reprendre_gains):
-    """Annule tous les clics payés d'un partage : ils ne sont plus payés et
+def annuler_clics_partage(share, reprendre_gains, nombre=None):
+    """Annule des clics payés d'un partage : ils ne sont plus payés et
     sont rendus à l'objectif de la campagne, qui reprend si elle s'était
-    terminée grâce à eux. Si reprendre_gains, les gains déjà versés au
+    terminée grâce à eux. Par défaut tous ; avec nombre, seulement autant,
+    en commençant par ceux pas encore versés, puis par les plus récents. Si reprendre_gains, les gains déjà versés au
     portefeuille du partageur sont repris (le solde peut devenir négatif ;
     il se comble avec ses gains suivants et bloque les retraits d'ici là).
 
@@ -9107,6 +9114,9 @@ def annuler_clics_partage(share, reprendre_gains):
     """
     camp = share.campaign
     clics = CampaignClick.query.filter_by(campaign_share_id=share.id, is_paid=True).all()
+    if nombre is not None:
+        clics.sort(key=lambda c: (c.rewarded_at is None, c.clicked_at or datetime.min, c.id), reverse=True)
+        clics = clics[:nombre]
     if not clics:
         return 0, 0.0
 
@@ -9220,7 +9230,16 @@ def annuler_clics_signalement(signalement_id):
     exclure = request.form.get("exclure") == "1"
     note = bleach.clean((request.form.get("note_admin") or "").strip())[:2000]
 
-    nb, montant = annuler_clics_partage(share, reprendre)
+    total_payes = CampaignClick.query.filter_by(campaign_share_id=share.id, is_paid=True).count()
+    nombre = None
+    if request.form.get("portee") == "partie":
+        saisie = (request.form.get("nombre_clics") or "").strip()
+        nombre = int(saisie) if saisie.isascii() and saisie.isdigit() and len(saisie) <= 9 else 0
+        if not 1 <= nombre <= total_payes:
+            flash(f"Indiquez le nombre de clics à annuler, entre 1 et {total_payes}. Rien n'a été modifié.", "warning")
+            return redirect(url_for("admin_signalements"))
+
+    nb, montant = annuler_clics_partage(share, reprendre, nombre)
     if exclure:
         share.exclu = True
         share.exclu_le = datetime.utcnow()
@@ -9245,10 +9264,17 @@ def annuler_clics_signalement(signalement_id):
         )
     partageur = db.session.get(User, share.sharer_id)
     if partageur:
-        message = (
-            f"Après vérification d'un signalement de l'annonceur, vos {nb} clic(s) sur la campagne "
-            f"« {nom_campagne} » ont été annulés : ils ne reflétaient pas de vrais clients intéressés."
-        )
+        if nb < total_payes:
+            message = (
+                f"Après vérification d'un signalement de l'annonceur, {nb} de vos {total_payes} clics payés sur la "
+                f"campagne « {nom_campagne} » ont été annulés : ils ne reflétaient pas de vrais clients intéressés. "
+                f"Les autres restent comptés."
+            )
+        else:
+            message = (
+                f"Après vérification d'un signalement de l'annonceur, vos {nb} clic(s) sur la campagne "
+                f"« {nom_campagne} » ont été annulés : ils ne reflétaient pas de vrais clients intéressés."
+            )
         if montant:
             message += f" {montant:,.0f} FCFA déjà versés ont été repris sur votre solde.".replace(",", " ")
         if exclure:
@@ -9536,6 +9562,14 @@ def refuser_suppression_compte(demande_id):
 
 
 
+# Secondes accordées à un serveur de push pour répondre, par appareil : sans
+# limite, un serveur muet bloquerait la requête ou l'un des threads d'envoi.
+DELAI_MAX_PUSH = 10
+# Secondes pendant lesquelles le serveur de push garde le message pour un
+# téléphone éteint ou hors ligne (0, valeur par défaut : message perdu).
+DUREE_VIE_PUSH = 12 * 3600
+
+
 def envoyer_push(user, title, message, link=None):
     """
     Envoie une notification push réelle à TOUS les abonnements actifs de
@@ -9569,6 +9603,8 @@ def envoyer_push(user, title, message, link=None):
                 data=payload,
                 vapid_private_key=VAPID_PRIVATE_KEY,
                 vapid_claims={"sub": VAPID_CLAIM_EMAIL},
+                timeout=DELAI_MAX_PUSH,
+                ttl=DUREE_VIE_PUSH,
             )
             abo.last_used_at = datetime.utcnow()
         except WebPushException as e:

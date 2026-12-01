@@ -64,14 +64,14 @@
     <!-- Gains credites -->
     <div class="pw-tile">
       <span class="pw-tile-label">Gains crédités</span>
-      <div class="pw-tile-value text-brand-deep">{{ gains_valides | round(0) }} <span class="text-base">FCFA</span></div>
+      <div class="pw-tile-value text-brand-deep">{{ gains_valides | round(0) | nombre }} <span class="text-base">FCFA</span></div>
       <p class="pw-tile-note">Déjà ajoutés à votre portefeuille</p>
     </div>
 
     <!-- Gains en attente -->
     <div class="pw-tile">
       <span class="pw-tile-label">En attente</span>
-      <div class="pw-tile-value text-amber-rich">{{ gains_en_attente | round(0) }} <span class="text-base">FCFA</span></div>
+      <div class="pw-tile-value text-amber-rich">{{ gains_en_attente | round(0) | nombre }} <span class="text-base">FCFA</span></div>
       <p class="pw-tile-note">Campagne d'un filleul annonceur pas encore payée</p>
     </div>
   </div>
@@ -101,7 +101,7 @@
       <div class="flex items-center gap-space-xs flex-1 min-w-[15rem] rounded-xl border border-outline-variant/50 bg-surface-container px-space-sm py-2">
         <span class="material-symbols-outlined text-[20px] text-brand-primary shrink-0">campaign</span>
         <span class="min-w-0">
-          <span class="block font-label-numeric-md text-label-numeric-md font-bold text-slate-midnight">{{ taux_parrainage_annonceur }} %</span>
+          <span class="block font-label-numeric-md text-label-numeric-md font-bold text-slate-midnight">{{ '%g' | format(taux_parrainage_annonceur) }} %</span>
           <span class="block font-caption text-caption text-on-surface-variant">sur la première campagne d'un filleul <strong>annonceur</strong></span>
         </span>
       </div>

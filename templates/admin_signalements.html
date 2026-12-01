@@ -90,20 +90,41 @@
         </div>
         <div class="pw-modal-body">
           <p class="font-caption text-caption text-on-surface-variant">
-            Ses <strong class="text-slate-midnight">{{ d.clics_payes }} clics payés</strong> sur cette campagne ne seront plus
-            comptés : ils sont rendus à l'objectif de l'annonceur et la diffusion reprend si elle était terminée.
-            Le partageur et l'annonceur sont prévenus.
+            Il a <strong class="text-slate-midnight">{{ d.clics_payes }} clic{{ 's' if d.clics_payes != 1 }} payé{{ 's' if d.clics_payes != 1 }}</strong> sur cette campagne.
+            Les clics annulés ne sont plus comptés : ils sont rendus à l'objectif de l'annonceur et la diffusion reprend
+            si elle était terminée. Le partageur et l'annonceur sont prévenus.
           </p>
+          {% if d.clics_payes > 1 %}
+          <fieldset class="space-y-space-2xs">
+            <legend class="pw-label">Clics à annuler</legend>
+            <label class="flex items-start gap-space-xs font-body-sm text-body-sm text-on-surface">
+              <input type="radio" name="portee" value="tous" class="mt-1" checked>
+              <span>Tous ses clics ({{ d.clics_payes }})</span>
+            </label>
+            <label class="flex items-start gap-space-xs font-body-sm text-body-sm text-on-surface">
+              <input type="radio" name="portee" value="partie" class="mt-1" id="portee{{ sig.id }}">
+              <span>Une partie seulement, s'il a aussi amené de vrais clients.
+                <span class="block font-caption text-caption text-on-surface-variant">On annule d'abord les clics pas encore versés, puis les plus récents.</span></span>
+            </label>
+            <input type="number" name="nombre_clics" min="1" max="{{ d.clics_payes }}" step="1" inputmode="numeric"
+                   class="pw-input" placeholder="Nombre de clics à annuler, de 1 à {{ d.clics_payes }}"
+                   aria-label="Nombre de clics à annuler"
+                   oninput="document.getElementById('portee{{ sig.id }}').checked = true">
+          </fieldset>
+          {% endif %}
           <label class="flex items-start gap-space-xs font-body-sm text-body-sm text-on-surface">
             <input type="checkbox" name="reprendre_gains" value="1" class="mt-1" {{ 'checked' if d.clics_credites }}>
-            <span>Reprendre les gains déjà versés ({{ "{:,.0f}".format(d.clics_credites * d.gain_par_clic).replace(",", " ") }} FCFA).
+            <span>Reprendre les gains déjà versés sur les clics annulés (au plus {{ "{:,.0f}".format(d.clics_credites * d.gain_par_clic).replace(",", " ") }} FCFA).
               <span class="block font-caption text-caption text-on-surface-variant">Son solde peut devenir négatif : ses gains suivants le comblent et il ne peut pas retirer d'ici là.</span></span>
           </label>
           <label class="flex items-start gap-space-xs font-body-sm text-body-sm text-on-surface">
             <input type="checkbox" name="exclure" value="1" class="mt-1" checked>
             <span>Le retirer de cette campagne.
-              <span class="block font-caption text-caption text-on-surface-variant">Ses clics suivants ne seront ni payés ni comptés, et il ne verra plus les campagnes de cet annonceur.</span></span>
+              <span class="block font-caption text-caption text-on-surface-variant">Ses clics suivants ne seront ni payés ni comptés, et il ne verra plus les campagnes de cet annonceur. Décochez si vous n'annulez qu'une partie de ses clics et qu'il peut continuer.</span></span>
           </label>
+          <p class="font-caption text-caption text-on-surface-variant">
+            Dans tous les cas, il sort du classement du mois et voit les nouvelles campagnes plus tard pendant 60 jours.
+          </p>
           <div>
             <label class="pw-label" for="noteAnnuler{{ sig.id }}">Motif transmis au partageur (facultatif)</label>
             <textarea name="note_admin" id="noteAnnuler{{ sig.id }}" class="pw-input resize-y" rows="2"

@@ -409,6 +409,7 @@ Vous pouvez tenir les deux r&ocirc;les avec deux comptes distincts.
 
 </div>
 </section>
+{% if classement %}{% include "_blocs/classement_accueil.html" %}{% endif %}
 {% set temoignages_public = 'tous' %}
 {% include "_blocs/temoignages.html" %}
 

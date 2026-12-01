@@ -11,7 +11,8 @@
         Tableau de bord <span class="text-brand-primary">Partageur</span>
       </h1>
       <p class="font-body-sm text-body-sm text-on-surface-variant">
-        Bienvenue, {{ current_user.pseudo or current_user.email }}
+        Bienvenue, {{ current_user.nom_classement or current_user.pseudo or current_user.email }}
+        <span class="whitespace-nowrap">· votre code : <strong class="text-slate-midnight font-semibold">{{ current_user.nom_pour_les_autres() }}</strong></span>
       </p>
     </div>
 
@@ -74,6 +75,9 @@
       <p class="pw-tile-note">Campagne d'un filleul annonceur pas encore payée</p>
     </div>
   </div>
+
+  <!-- ================= CLASSEMENT DU MOIS ================= -->
+  {% if classement %}{% include "_blocs/classement_encart.html" %}{% endif %}
 
   <!-- ================= PARRAINAGE ================= -->
   <div class="pw-card !p-space-md">

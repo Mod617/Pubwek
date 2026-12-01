@@ -45,7 +45,7 @@
           <td>
             {% if d.demandeur %}
               <div class="font-semibold text-slate-midnight">{{ d.demandeur.pseudo or "Sans pseudo" }}</div>
-              <div class="font-caption text-caption text-on-surface-variant">{{ d.demandeur.email }}</div>
+              <div class="font-caption text-caption text-on-surface-variant">{{ d.demandeur.email }}{% if d.demandeur.code_public %} · {{ d.demandeur.code_public }}{% endif %}</div>
             {% else %}
               <span class="text-on-surface-variant">Utilisateur supprimé</span>
             {% endif %}
@@ -184,7 +184,7 @@
           <td>
             {% if d.demandeur %}
               <div class="font-semibold text-slate-midnight">{{ d.demandeur.pseudo or "Sans pseudo" }}</div>
-              <div class="font-caption text-caption text-on-surface-variant">{{ d.demandeur.email }}</div>
+              <div class="font-caption text-caption text-on-surface-variant">{{ d.demandeur.email }}{% if d.demandeur.code_public %} · {{ d.demandeur.code_public }}{% endif %}</div>
             {% else %}
               <span class="text-on-surface-variant">Utilisateur supprimé</span>
             {% endif %}

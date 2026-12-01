@@ -32,7 +32,7 @@
     <div class="pw-tile flex flex-col">
       <div class="flex items-start justify-between gap-space-xs">
         <h3 class="font-headline-md text-body-md font-bold text-slate-midnight min-w-0 truncate">
-          {{ share.sharer.pseudo if share.sharer else "Partageur supprimé" }}
+          {{ share.sharer.pseudo ~ " · " ~ share.sharer.nom_pour_les_autres() if share.sharer else "Partageur supprimé" }}
         </h3>
         {% if d.en_retrait %}<span class="pw-chip pw-chip-danger shrink-0">Déjà mal noté</span>{% endif %}
       </div>

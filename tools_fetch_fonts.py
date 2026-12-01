@@ -22,6 +22,8 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 ICONS = (
     "account_balance_wallet,account_circle,add,add_circle,"
     "admin_panel_settings,analytics,archive,arrow_back,arrow_forward,"
+    "emoji_events,how_to_reg,leaderboard,military_tech,timer,"
+    "trending_down,trending_flat,workspace_premium,"
     "attach_file,badge,bar_chart,block,bolt,business,calendar_month,"
     "campaign,cancel,chat,check_circle,chevron_right,close,content_copy,"
     "contract,dashboard,delete,delete_forever,description,done_all,"

@@ -136,6 +136,33 @@
     </div>
   </div>
 
+  <!-- ================= COMMERCES A L'HONNEUR ================= -->
+  <div class="pw-card !p-space-sm flex flex-col sm:flex-row sm:items-center gap-space-sm">
+    <span class="flex items-center gap-space-sm flex-1 min-w-0">
+      <span class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center {{ 'bg-success-light text-success' if current_user.commerce_visible else 'bg-amber-soft text-amber-rich' }}">
+        <span class="material-symbols-outlined text-[22px]">{{ 'verified' if current_user.commerce_visible else 'storefront' }}</span>
+      </span>
+      <span class="min-w-0">
+        <span class="block font-headline-sm text-body-md font-bold text-slate-midnight">Commerces &agrave; l'honneur</span>
+        <span class="block font-caption text-caption text-on-surface-variant">
+          {% if distinction %}Ce mois-ci, votre commerce est &laquo; {{ distinction }} &raquo; sur la page du classement.
+          {% elif current_user.commerce_visible %}Votre commerce participe. Trois sont mis en avant chaque mois : le plus contact&eacute;, le plus fid&egrave;le et un nouveau.
+          {% else %}Chaque mois, trois commerces sont affich&eacute;s gratuitement sur la page publique du classement. Seuls votre nom et votre logo y figurent, jamais votre budget.{% endif %}
+        </span>
+      </span>
+    </span>
+    <span class="flex items-center gap-space-xs shrink-0">
+      <form method="post" action="{{ url_for('participation_commerce') }}" class="flex-1 sm:flex-none">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="participer" value="{{ '0' if current_user.commerce_visible else '1' }}">
+        <button type="submit" class="pw-btn pw-btn-sm w-full {{ 'pw-btn-neutral' if current_user.commerce_visible else 'pw-btn-primary' }}">
+          {{ 'Ne plus participer' if current_user.commerce_visible else 'Je participe' }}
+        </button>
+      </form>
+      <a href="{{ url_for('page_classement') }}" class="pw-btn pw-btn-sm pw-btn-neutral flex-1 sm:flex-none whitespace-nowrap">Voir la page</a>
+    </span>
+  </div>
+
   <!-- Fenetre : demande de retrait -->
   <div id="walletWithdrawModal" class="pw-modal fixed inset-0 z-[90] hidden items-center justify-center p-space-md bg-slate-night/80 overflow-y-auto" aria-modal="true" role="dialog">
     <div class="pw-modal-panel w-full max-w-md my-auto rounded-2xl bg-surface-container-lowest shadow-2xl overflow-hidden">

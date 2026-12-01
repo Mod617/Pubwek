@@ -168,6 +168,9 @@
     {% if current_user.role == "admin" or current_user.has_permission("gerer_annonces") %}
     <a class="pw-admin-lien" href="{{ url_for('admin_annonces') }}">Messages et enquêtes</a>
     {% endif %}
+    {% if current_user.role == "admin" or current_user.has_permission("gerer_classement") %}
+    <a class="pw-admin-lien" href="{{ url_for('admin_classement') }}">Classement</a>
+    {% endif %}
     {% if current_user.role == "admin" or current_user.has_permission("gerer_retraits") %}
     <a class="pw-admin-lien" href="{{ url_for('admin_retraits') }}">Retraits</a>
     {% endif %}

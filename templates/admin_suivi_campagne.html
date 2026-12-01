@@ -115,7 +115,7 @@
           <td>
             <span class="flex items-center gap-space-2xs font-semibold text-slate-midnight">
               <span class="material-symbols-outlined text-[18px] text-on-surface-variant">account_circle</span>
-              {{ p.pseudo }}
+              <span>{{ p.pseudo }}{% if p.code %}<span class="block font-caption text-caption font-normal whitespace-nowrap text-on-surface-variant">{{ p.code }}</span>{% endif %}</span>
             </span>
           </td>
           <td class="font-caption text-caption text-on-surface-variant">{{ p.email }}</td>
@@ -170,7 +170,7 @@
         {% for c in clics_detail %}
         <tr>
           <td class="font-caption text-caption text-on-surface-variant whitespace-nowrap">{{ c.heure }}</td>
-          <td class="font-semibold text-slate-midnight">{{ c.pseudo }}</td>
+          <td class="font-semibold text-slate-midnight">{{ c.pseudo }}{% if c.code %}<span class="block font-caption text-caption font-normal whitespace-nowrap text-on-surface-variant">{{ c.code }}</span>{% endif %}</td>
           <td>
             {% if c.link_type == "whatsapp" %}
               <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-brand-primary">chat</span> WhatsApp</span>

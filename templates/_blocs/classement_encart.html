@@ -1,0 +1,175 @@
+{# ===========================================================================
+   Encart « Classement du mois » du tableau de bord partageur, sa fenetre de
+   participation (choix du nom public) et l'image de rang a publier en statut.
+   Variable attendue : classement (voir position_partageur dans classement.py)
+   =========================================================================== #}
+{% set c = classement %}
+{% set dans_la_course = c.participe and not c.ecarte and c.rang_national %}
+{# L'image met en avant le meilleur des deux rangs #}
+{% set local_meilleur = c.rang_departement and c.rang_departement < (c.rang_national or 0) %}
+{% set rang_image = c.rang_departement if local_meilleur else c.rang_national %}
+{% set lieu_image = c.dans_departement if local_meilleur else 'au Bénin' %}
+
+<div id="classement-du-mois" class="pw-card !p-space-md relative overflow-hidden scroll-mt-24">
+  <div class="absolute -top-14 -right-14 w-40 h-40 rounded-full bg-amber-vibrant/10 blur-2xl pointer-events-none"></div>
+  <div class="relative flex flex-col lg:flex-row lg:items-center gap-space-md">
+
+    <div class="flex items-center gap-space-sm lg:w-64 shrink-0">
+      <span class="w-11 h-11 shrink-0 rounded-2xl bg-gradient-to-br from-amber-vibrant to-amber-rich text-white flex items-center justify-center shadow-md shadow-amber-rich/30">
+        <span class="material-symbols-outlined text-[24px]">emoji_events</span>
+      </span>
+      <span class="min-w-0">
+        <span class="block font-headline-sm text-body-md font-bold text-slate-midnight">Classement {{ c.de_mois }}</span>
+        <span class="block font-caption text-caption text-on-surface-variant">
+          {% if c.ecarte %}Vous n'y figurez pas ce mois-ci
+          {% elif c.participe %}Vous apparaissez sous le nom <strong class="text-slate-midnight break-words">{{ current_user.nom_classement }}</strong>
+          {% else %}Vous n'y apparaissez pas encore{% endif %}
+        </span>
+      </span>
+    </div>
+
+    <div class="flex-1 min-w-0">
+      {% if c.ecarte %}
+      <p class="rounded-xl bg-surface-container-low border border-outline-variant/30 px-space-sm py-2 font-body-sm text-body-sm text-on-surface-variant">
+        <strong class="text-slate-midnight">Motif :</strong> {{ c.motif }} Une question ? <a class="font-semibold text-brand-primary hover:text-brand-deep" href="{{ url_for('contact') }}">Contactez-nous</a>.
+      </p>
+      {% elif c.rang_national %}
+      <div class="flex flex-wrap items-stretch gap-space-xs">
+        <div class="flex-1 min-w-[7rem] rounded-xl bg-brand-deep text-white px-space-sm py-2">
+          <span class="block font-label-numeric-lg text-[24px] leading-tight font-extrabold">{{ c.rang_national }}<span class="text-[15px] align-top">{{ 'er' if c.rang_national == 1 else 'e' }}</span></span>
+          <span class="block font-caption text-caption text-white/75">{{ 'au Bénin' if c.participe else 'au Bénin si vous participiez' }}</span>
+        </div>
+        {% if c.rang_departement %}
+        <div class="flex-1 min-w-[7rem] rounded-xl bg-amber-soft border border-amber-vibrant/40 px-space-sm py-2">
+          <span class="block font-label-numeric-lg text-[24px] leading-tight font-extrabold text-secondary">{{ c.rang_departement }}<span class="text-[15px] align-top">{{ 'er' if c.rang_departement == 1 else 'e' }}</span></span>
+          <span class="block font-caption text-caption text-on-secondary-fixed-variant truncate">{{ c.dans_departement }}</span>
+        </div>
+        {% endif %}
+        <div class="flex-[2] min-w-[13rem] rounded-xl bg-surface-container-low border border-outline-variant/30 px-space-sm py-2 flex flex-col justify-center gap-1.5">
+          <span class="font-body-sm text-body-sm font-semibold text-slate-midnight">
+            {% if c.dans_le_top and c.participe %}Vous êtes dans le top 10, tenez bon
+            {% elif c.manque_top %}Encore {{ c.manque_top | nombre }} clic{{ 's' if c.manque_top > 1 }} validé{{ 's' if c.manque_top > 1 }} pour le top 10
+            {% else %}{{ c.clics | nombre }} clic{{ 's' if c.clics > 1 }} validé{{ 's' if c.clics > 1 }} ce mois-ci{% endif %}
+          </span>
+          {% set jours_pct = [((c.jours / (c.jours_min or 1)) * 100) | round(0, 'floor') | int, 100] | min %}
+          <span class="block space-y-1">
+            <span class="block h-1.5 rounded-full bg-surface-container overflow-hidden">
+              <span class="block h-full rounded-full {{ 'bg-success' if c.jours >= c.jours_min else 'bg-amber-vibrant' }}" style="width: {{ jours_pct }}%"></span>
+            </span>
+            <span class="block font-caption text-caption text-on-surface-variant">
+              {% if c.jours >= c.jours_min %}{{ c.jours }} jour{{ 's' if c.jours > 1 }} actif{{ 's' if c.jours > 1 }}, minimum atteint{% else %}{{ c.jours }} / {{ c.jours_min }} jours actifs{% endif %}
+            </span>
+          </span>
+        </div>
+      </div>
+      {% else %}
+      <p class="font-body-sm text-body-sm text-on-surface-variant">
+        Pas encore de clic validé ce mois-ci. Partagez une campagne : vos premiers clics vous font entrer dans la course.
+      </p>
+      {% endif %}
+    </div>
+
+    <div class="flex flex-wrap lg:flex-col items-stretch gap-space-xs shrink-0 lg:w-44">
+      {% if dans_la_course %}
+      <button type="button" class="pw-btn pw-btn-sm pw-btn-secondary flex-1 lg:flex-none whitespace-nowrap" data-pw-modal="rangModal" id="ouvrirRang">
+        <span class="material-symbols-outlined text-[18px]">share</span> Partager mon rang
+      </button>
+      {% elif not c.participe %}
+      <button type="button" class="pw-btn pw-btn-sm pw-btn-secondary flex-1 lg:flex-none whitespace-nowrap" data-pw-modal="classementModal">
+        <span class="material-symbols-outlined text-[18px]">emoji_events</span> Je participe
+      </button>
+      {% endif %}
+      <a href="{{ url_for('page_classement') }}" class="pw-btn pw-btn-sm pw-btn-neutral flex-1 lg:flex-none whitespace-nowrap">
+        <span class="material-symbols-outlined text-[18px]">leaderboard</span> Classement
+      </a>
+      {% if c.participe %}
+      <button type="button" class="font-caption text-caption font-semibold text-on-surface-variant hover:text-brand-deep underline underline-offset-2 py-1 w-full" data-pw-modal="classementModal">Mon nom et ma participation</button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Fenetre : participer, changer de nom, se retirer -->
+<div id="classementModal" class="pw-modal fixed inset-0 z-[90] hidden items-center justify-center p-space-md bg-slate-night/80 overflow-y-auto" aria-modal="true" role="dialog" aria-labelledby="classementModalTitre">
+  <div class="pw-modal-panel w-full max-w-md my-auto rounded-2xl bg-surface-container-lowest shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between gap-space-sm px-space-md py-space-sm bg-slate-night text-white">
+      <h2 id="classementModalTitre" class="font-headline-md text-body-md font-bold">{{ 'Ma participation au classement' if c.participe else 'Participer au classement' }}</h2>
+      <button type="button" class="pw-modal-close opacity-70 hover:opacity-100" aria-label="Fermer">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+    <div class="p-space-md space-y-space-sm">
+      <form method="post" action="{{ url_for('participation_classement') }}" class="space-y-space-sm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="participer" value="1">
+        <div>
+          <label class="pw-label" for="nomClassement">Le nom affiché dans le classement</label>
+          <input type="text" id="nomClassement" name="nom_classement" class="pw-input" minlength="3" maxlength="20" required autocomplete="off"
+                 value="{{ current_user.nom_classement or '' }}" placeholder="Exemple : Awa de Calavi">
+          <p class="pw-help">De 3 à 20 caractères. Un surnom suffit, vous n'avez pas à donner votre vrai nom.</p>
+        </div>
+        <ul class="rounded-xl bg-surface-container-low border border-outline-variant/30 px-space-sm py-2 space-y-1 font-body-sm text-body-sm text-slate-midnight">
+          <li class="flex items-start gap-1.5"><span class="material-symbols-outlined text-[18px] text-brand-primary shrink-0">visibility</span><span>Visible de tous : ce nom{% if current_user.commune %}, votre commune principale ({{ current_user.commune }}){% endif %}, votre rang et vos clics validés.</span></li>
+          {% if c.departement %}<li class="flex items-start gap-1.5"><span class="material-symbols-outlined text-[18px] text-brand-primary shrink-0">location_on</span><span>Vous serez classé {{ c.dans_departement }}, votre zone principale. Les clics de toutes vos zones comptent.</span></li>{% endif %}
+          <li class="flex items-start gap-1.5"><span class="material-symbols-outlined text-[18px] text-brand-primary shrink-0">lock</span><span>Jamais affichés : vos gains, votre numéro, votre e-mail.</span></li>
+        </ul>
+        <button type="submit" class="pw-btn pw-btn-sm pw-btn-primary w-full">{{ 'Enregistrer ce nom' if c.participe else 'Je participe' }}</button>
+      </form>
+      {% if c.participe %}
+      <form method="post" action="{{ url_for('participation_classement') }}" class="pt-space-sm border-t border-outline-variant/30">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="participer" value="0">
+        <button type="submit" class="pw-btn pw-btn-sm pw-btn-neutral w-full">
+          <span class="material-symbols-outlined text-[18px]">visibility_off</span> Ne plus apparaître
+        </button>
+        <p class="pw-help text-center">Vous ne pouvez alors plus recevoir de récompense. Vos clics restent payés normalement.</p>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if dans_la_course %}
+<!-- Fenetre : image de rang. Elle est dessinee dans le telephone, rien n'est
+     envoye au serveur ni stocke. Le lien de parrainage joint porte le code
+     public du compte, jamais le pseudo, qui devoilerait l'adresse e-mail. -->
+<div id="rangModal" class="pw-modal fixed inset-0 z-[90] hidden items-center justify-center p-space-md bg-slate-night/80 overflow-y-auto" aria-modal="true" role="dialog" aria-labelledby="rangModalTitre">
+  <div class="pw-modal-panel w-full max-w-sm my-auto rounded-2xl bg-surface-container-lowest shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between gap-space-sm px-space-md py-space-sm bg-slate-night text-white">
+      <h2 id="rangModalTitre" class="font-headline-md text-body-md font-bold">Mon rang en statut</h2>
+      <button type="button" class="pw-modal-close opacity-70 hover:opacity-100" aria-label="Fermer">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+    <div class="p-space-md space-y-space-sm">
+      <canvas id="rangImage" width="1080" height="1920" role="img"
+              aria-label="{{ current_user.nom_classement }}, {{ rang_image }}{{ 'er' if rang_image == 1 else 'e' }} {{ lieu_image }}, classement Pubwek {{ c.de_mois }}"
+              class="block mx-auto h-[52vh] max-h-[26rem] w-auto rounded-2xl shadow-lg bg-brand-deep"
+              data-rang="{{ rang_image }}" data-ordinal="{{ 'er' if rang_image == 1 else 'e' }}" data-lieu="{{ lieu_image }}"
+              data-nom="{{ current_user.nom_classement }}" data-mois="{{ c.de_mois }}" data-date="{{ c.au }}"
+              data-lien="{{ affiliate_link }}"
+              data-embleme="{{ url_for('static', filename='images/embleme-192.png') }}"></canvas>
+      <div class="flex gap-space-xs">
+        <button type="button" id="rangPartager" class="pw-btn pw-btn-sm pw-btn-secondary flex-1 hidden">
+          <span class="material-symbols-outlined text-[18px]">share</span> Partager
+        </button>
+        <button type="button" id="rangTelecharger" class="pw-btn pw-btn-sm pw-btn-neutral flex-1">
+          <span class="material-symbols-outlined text-[18px]">download</span> Télécharger
+        </button>
+      </div>
+      <p id="rangAide" class="hidden font-caption text-caption text-on-surface-variant text-center">Votre lien de parrainage est joint au partage : publiez-le avec l'image.</p>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/classement-rang.js') }}" defer></script>
+{% endif %}
+
+{% if request.args.get('classement') == 'inscription' and not c.participe and not c.ecarte %}
+<script>
+  // Arrivee depuis la page publique : la fenetre d'inscription s'ouvre seule.
+  window.addEventListener('load', function () {
+    var bouton = document.querySelector('[data-pw-modal="classementModal"]');
+    if (bouton) bouton.click();
+  });
+</script>
+{% endif %}

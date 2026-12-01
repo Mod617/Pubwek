@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="file:///home/user/Pubwek/static/css/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#050B14}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'Plus Jakarta Sans','Inter',sans-serif;color:#fff}
+.scene{position:absolute;inset:0;display:none;will-change:transform,opacity}
+.bg{position:absolute;inset:0}
+.bg-blue{background:radial-gradient(120% 70% at 50% 18%,#0E6FA8 0%,#08486E 38%,#0A1A2E 75%,#050B14 100%)}
+.bg-night{background:radial-gradient(90% 60% at 75% 10%,#3B3486 0%,#1E1B4B 45%,#0B1026 100%)}
+.bg-warm{background:linear-gradient(180deg,#FFF1DA 0%,#FFE0B0 55%,#FDBA74 100%)}
+.bg-dark{background:radial-gradient(100% 60% at 50% 40%,#1B2436 0%,#0A0F1A 70%,#04070D 100%)}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 2px,transparent 2.5px);background-size:44px 44px}
+.title{position:absolute;left:70px;right:70px;top:210px;font-weight:800;font-size:88px;line-height:1.04;letter-spacing:-2px}
+.title .hl{color:#FBBF24}
+.title .bl{color:#7DD3FC}
+.row{display:flex;align-items:center;gap:26px}
+.badge{width:132px;height:132px;border-radius:50%;background:#FBBF24;color:#0F172A;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:86px;box-shadow:0 12px 40px rgba(251,191,36,.45);flex:none}
+.steptitle{position:absolute;left:66px;right:60px;top:200px}
+.steptitle h1{font-size:82px;font-weight:800;line-height:1.02;letter-spacing:-2px}
+.pill{display:inline-flex;align-items:center;gap:14px;border-radius:999px;padding:14px 28px;font-weight:800;font-size:40px}
+.phone{position:absolute;left:240px;top:560px;width:600px;height:1262px;border-radius:86px;padding:16px;transform-origin:50% 40%;
+ background:linear-gradient(135deg,#6b717b 0%,#2a2e35 12%,#1b1e23 40%,#2d3138 75%,#787f8a 100%);
+ box-shadow:0 70px 140px rgba(0,0,0,.55),0 25px 45px rgba(0,0,0,.35),0 0 0 1.5px #0a0b0d,inset 0 0 0 1.5px rgba(255,255,255,.35),inset 0 0 0 4px #101114,inset 0 0 0 12px #050506}
+.phone::before{content:"";position:absolute;inset:3px;border-radius:83px;border:1px solid rgba(255,255,255,.08);pointer-events:none}
+.pbtn{position:absolute;width:7px;border-radius:3px;background:linear-gradient(90deg,#1c1f24,#7b828c 55%,#2a2e35)}
+.screen{position:relative;width:568px;height:1230px;border-radius:70px;overflow:hidden;background:#fff;box-shadow:0 0 0 2px #000}
+.screen .shot{position:absolute;left:0;top:128px;width:568px;height:1102px;overflow:hidden;background:#F8FAFC}
+.screen .shot img{position:absolute;left:0;top:0;width:568px;transform-origin:0 0}
+.chrome{position:absolute;left:0;right:0;top:48px;height:80px;background:#fff;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;gap:16px;padding:0 20px;z-index:3}
+.chrome .url{flex:1;height:54px;border-radius:27px;background:#F1F3F4;display:flex;align-items:center;gap:10px;padding:0 18px;font:500 24px Inter;color:#202124}
+.gbar{position:absolute;left:50%;bottom:12px;width:150px;height:6px;margin-left:-75px;border-radius:3px;background:rgba(0,0,0,.6);z-index:40}
+.gbar.light{background:rgba(255,255,255,.85)}
+.glare{position:absolute;inset:0;border-radius:70px;background:linear-gradient(118deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.04) 22%,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 80%,rgba(255,255,255,.05) 100%);pointer-events:none;z-index:45}
+.sbar{position:absolute;left:0;right:0;top:0;height:48px;background:#fff;color:#111;font:600 23px Inter;display:flex;align-items:center;justify-content:space-between;padding:4px 40px 0 44px;z-index:6}
+.sbar.dark{background:transparent;color:#fff}
+.island{position:absolute;left:50%;top:27px;width:32px;height:32px;margin-left:-16px;border-radius:50%;z-index:50;background:radial-gradient(circle at 42% 40%,#3b5168 0,#121a24 28%,#05070a 55%,#000 70%);box-shadow:0 0 0 3px #0c0d10,inset 0 0 4px rgba(120,160,200,.35)}
+.ring{position:absolute;border:7px solid #FBBF24;border-radius:24px;box-shadow:0 0 0 9999px rgba(15,23,42,.0),0 0 34px rgba(251,191,36,.9);z-index:4;opacity:0}
+.tap{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:20;opacity:0}
+.tap::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:6px solid #fff;opacity:var(--r,0);transform:scale(var(--rs,1))}
+.chip{position:absolute;background:#fff;color:#0F172A;border-radius:30px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:22px 26px;font-weight:800}
+.toast{position:absolute;left:50%;transform:translateX(-50%);background:#047857;color:#fff;border-radius:999px;padding:16px 30px;font:800 30px 'Plus Jakarta Sans';white-space:nowrap;z-index:6;opacity:0;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.notif{position:absolute;background:rgba(255,255,255,.97);color:#0F172A;border-radius:34px;padding:24px 28px;display:flex;gap:22px;align-items:center;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.notif .ic{width:86px;height:86px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 2px #E2E8F0;display:flex;align-items:center;justify-content:center;flex:none}
+.notif .ic img{width:70px}
+.coin{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE68A,#F5B700 55%,#C98800);border:5px solid #B07400;color:#7A4B00;font:800 40px 'Plus Jakarta Sans';display:flex;align-items:center;justify-content:center;opacity:0;z-index:15}
+.plus{position:absolute;font:800 52px 'Plus Jakarta Sans';color:#FBBF24;text-shadow:0 4px 14px rgba(0,0,0,.6);opacity:0;z-index:15;white-space:nowrap}
+.av{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;color:#fff;font:800 50px 'Plus Jakarta Sans';display:flex;align-items:center;justify-content:center;border:5px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;z-index:12}
+.op{display:flex;align-items:center;justify-content:center;border-radius:26px;font:800 36px 'Plus Jakarta Sans';height:104px;padding:0 26px;box-shadow:0 14px 34px rgba(0,0,0,.35);opacity:0}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:30;pointer-events:none}
+.vid{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover}
+.shade{position:absolute;left:0;right:0;top:0;height:820px;background:linear-gradient(180deg,rgba(5,11,20,.88) 0%,rgba(5,11,20,.6) 50%,rgba(5,11,20,0) 100%)}
+.shadeb{position:absolute;left:0;right:0;bottom:0;height:900px;background:linear-gradient(0deg,rgba(5,11,20,.75) 0%,rgba(5,11,20,0) 100%)}
+svg{display:block}
+</style></head>
+<body><div id="stage">
+<!-- ============ S1 : ANNONCE ============ -->
+<section class="scene" id="s1">
+ <div class="bg" style="background:radial-gradient(110% 70% at 50% 35%,#0E6FA8 0%,#08486E 40%,#050B14 100%)"></div><div class="dots"></div>
+ <div id="s1burst" style="position:absolute;left:540px;top:820px;width:2000px;height:2000px;margin:-1000px 0 0 -1000px;background:repeating-conic-gradient(from 0deg,rgba(125,211,252,.10) 0deg 8deg,rgba(125,211,252,0) 8deg 16deg);border-radius:50%;opacity:0"></div>
+ <div id="s1tag" style="position:absolute;left:0;right:0;top:250px;text-align:center;opacity:0"><span class="pill" style="background:#fff;color:#066FA7;font-size:40px;padding:12px 30px;letter-spacing:4px">PARTAGEURS PUBWEK</span></div>
+ <div id="s1new" style="position:absolute;left:0;right:0;top:560px;text-align:center;font:800 190px/1 'Plus Jakarta Sans';letter-spacing:-6px;color:#FBBF24;text-shadow:0 16px 60px rgba(0,0,0,.6);opacity:0">NOUVEAU</div>
+ <div class="title" id="s1t0" style="top:860px;text-align:center;opacity:0">Une grosse nouveauté<br>vient d'arriver <span class="hl">pour toi</span>.</div>
+ <div id="s1thanks" style="position:absolute;left:80px;right:80px;top:1180px;text-align:center;font:700 44px/1.3 Inter;color:#BAE6FD;opacity:0">Tu partages déjà nos campagnes.<br>Maintenant, ça va compter <b style="color:#fff">encore plus</b>.</div>
+</section>
+
+<!-- ============ S2 : LE CLASSEMENT DU MOIS ============ -->
+<section class="scene" id="s2">
+ <div class="bg" style="background:radial-gradient(100% 70% at 50% 20%,#7C4A03 0%,#3B2402 40%,#0B0A08 100%)"></div>
+ <div id="s2rays" style="position:absolute;left:540px;top:520px;width:1800px;height:1800px;margin:-900px 0 0 -900px;background:repeating-conic-gradient(from 0deg,rgba(251,191,36,.10) 0deg 10deg,rgba(251,191,36,0) 10deg 20deg);border-radius:50%"></div>
+ <div id="s2trophy" style="position:absolute;left:540px;top:360px;width:220px;height:220px;margin:-110px 0 0 -110px;opacity:0;z-index:6"><svg width="220" height="220" viewBox="0 0 24 24"><path d="M7 3h10v4a5 5 0 01-10 0z" fill="#FBBF24"/><path d="M7 5H4v1.5A3.5 3.5 0 007.3 10M17 5h3v1.5A3.5 3.5 0 0116.7 10" stroke="#FBBF24" stroke-width="1.6" fill="none"/><rect x="10.5" y="12" width="3" height="4" fill="#D97706"/><rect x="7.5" y="16" width="9" height="3" rx="1" fill="#FBBF24"/></svg></div>
+ <div class="title" id="s2t" style="top:180px;font-size:82px;text-align:center;z-index:7;opacity:0">Le classement <span class="hl">du mois</span></div>
+ <div id="s2sub" style="position:absolute;left:60px;right:60px;top:450px;display:flex;gap:16px;justify-content:center;z-index:8;opacity:0">
+   <div class="chip" style="position:relative;font-size:32px;padding:14px 22px">Par département</div><div class="chip" style="position:relative;font-size:32px;padding:14px 22px;background:#FBBF24">Récompensés chaque mois</div></div>
+ <div class="phone" id="s2ph" style="top:620px"><div class="island"></div><div class="screen"><div class="sbar"><span>12:30</span></div>
+   <div class="shot"><img id="s2imgA" src="c2_cl_saison.png"><img id="s2imgB" src="c2_cl_top.png" style="opacity:0"></div><div class="ring" id="s2ring"></div></div></div>
+ <div id="s2ex" style="position:absolute;right:236px;top:600px;background:#0F172A;color:#FBBF24;font:800 24px Inter;letter-spacing:2px;padding:8px 16px;border-radius:10px;opacity:0;z-index:12">EXEMPLE</div>
+ <div id="s2conf" style="position:absolute;inset:0;z-index:13;pointer-events:none"></div>
+</section>
+
+<!-- ============ S3 : PARTICIPER EN 3 GESTES ============ -->
+<section class="scene" id="s3">
+ <div class="bg bg-blue"></div><div class="dots"></div>
+ <div class="steptitle"><div class="row"><div class="badge">1</div><h1>Touche<br><span class="hl">« Je participe »</span></h1></div></div>
+ <div id="s3steps" style="position:absolute;left:60px;right:60px;top:440px;display:flex;gap:14px;z-index:8">
+   <div class="chip st3" style="position:relative;flex:1;font-size:30px;padding:14px 16px;opacity:0;display:flex;align-items:center;gap:10px"><span style="width:44px;height:44px;border-radius:50%;background:#FBBF24;display:flex;align-items:center;justify-content:center;flex:none">1</span>Je participe</div>
+   <div class="chip st3" style="position:relative;flex:1;font-size:30px;padding:14px 16px;opacity:0;display:flex;align-items:center;gap:10px"><span style="width:44px;height:44px;border-radius:50%;background:#FBBF24;display:flex;align-items:center;justify-content:center;flex:none">2</span>Ton nom</div>
+   <div class="chip st3" style="position:relative;flex:1;font-size:30px;padding:14px 16px;opacity:0;display:flex;align-items:center;gap:10px"><span style="width:44px;height:44px;border-radius:50%;background:#22C55E;color:#fff;display:flex;align-items:center;justify-content:center;flex:none">✓</span>C'est fait</div>
+ </div>
+ <div class="phone" id="s3ph" style="top:620px"><div class="island"></div><div class="screen"><div class="sbar"><span>08:12</span></div>
+   <div class="shot"><img id="s3a" src="c3_rank.png"><img id="s3b" src="c3_join.png" style="opacity:0"><img id="s3c" src="c3_join2.png" style="opacity:0"><img id="s3d" src="c3_joined.png" style="opacity:0"></div><div class="ring" id="s3ring"></div></div></div>
+ <div class="tap" id="s3tap"></div>
+ <div class="toast" id="s3toast" style="top:1500px">Tu participes au classement ✓</div>
+ <div class="chip" id="s3priv" style="left:70px;right:70px;top:1540px;opacity:0;z-index:12;display:flex;align-items:center;gap:18px;font-size:34px;padding:18px 24px">
+   <svg width="52" height="52" viewBox="0 0 24 24" style="flex:none"><rect x="5" y="10" width="14" height="10" rx="2" fill="#066FA7"/><path d="M8 10V7a4 4 0 018 0v3" stroke="#066FA7" stroke-width="2.4" fill="none"/></svg>
+   Jamais affichés : tes gains, ton numéro, ton e-mail.</div>
+</section>
+
+<!-- ============ S4 : TA PLACE EN DIRECT ============ -->
+<section class="scene" id="s4">
+ <div class="bg bg-blue"></div><div class="dots"></div>
+ <div class="steptitle"><div class="row"><div class="badge">2</div><h1>Ta place,<br><span class="hl">en direct</span></h1></div></div>
+ <div id="s4chips" style="position:absolute;left:60px;right:60px;top:440px;display:flex;gap:16px;z-index:8">
+   <div class="chip c4" style="position:relative;flex:1;padding:16px 20px;opacity:0;background:#08486E;color:#fff"><div style="font-size:28px">Au Bénin</div><div style="font-size:64px;line-height:1">12<sup style="font-size:30px">e</sup></div></div>
+   <div class="chip c4" style="position:relative;flex:1;padding:16px 20px;opacity:0;background:#FEF3C7"><div style="font-size:28px">Dans ton département</div><div style="font-size:64px;line-height:1;color:#B45309">4<sup style="font-size:30px">e</sup></div></div>
+ </div>
+ <div class="phone" id="s4ph" style="top:640px"><div class="island"></div><div class="screen"><div class="sbar"><span>18:40</span></div>
+   <div class="shot"><img id="s4img" src="c3_joined.png"></div><div class="ring" id="s4ring"></div></div></div>
+ <div id="s4goal" class="chip" style="left:100px;right:100px;top:1330px;opacity:0;z-index:12;text-align:center;padding:22px;background:#FBBF24">
+   <div style="font:800 26px Inter;letter-spacing:2px">OBJECTIF</div><div style="font:800 54px 'Plus Jakarta Sans'">Encore 24 clics → Top 10</div></div>
+</section>
+
+<!-- ============ S5 : LES RÈGLES ============ -->
+<section class="scene" id="s5">
+ <div class="bg bg-dark"></div><div class="dots"></div>
+ <div class="title" id="s5t" style="top:180px;font-size:76px;opacity:0">Les mêmes règles <span class="hl">pour tous</span></div>
+ <div class="rule chip" style="left:70px;right:70px;top:420px;padding:30px 32px;display:flex;align-items:center;gap:26px;opacity:0">
+   <svg width="120" height="120" viewBox="0 0 24 24" style="flex:none"><circle cx="12" cy="12" r="11" fill="#16A34A"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>
+   <div><div style="font:800 50px/1.1 'Plus Jakarta Sans'">Vrais clics validés</div><div style="font:600 32px Inter;color:#475569;margin-top:6px">les seuls qui comptent</div></div></div>
+ <div class="rule chip" style="left:70px;right:70px;top:720px;padding:30px 32px;display:flex;align-items:center;gap:26px;opacity:0">
+   <svg width="120" height="120" viewBox="0 0 24 24" style="flex:none"><rect x="3" y="5" width="18" height="16" rx="3" fill="#066FA7"/><path d="M3 10h18" stroke="#fff" stroke-width="2"/><path d="M8 3v4M16 3v4" stroke="#066FA7" stroke-width="2.4" stroke-linecap="round"/><path d="M8 15l2.5 2.5L16 12.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+   <div><div style="font:800 50px/1.1 'Plus Jakarta Sans'">10 jours actifs</div><div style="font:600 32px Inter;color:#475569;margin-top:6px">minimum dans le mois</div></div></div>
+ <div class="rule chip" style="left:70px;right:70px;top:1020px;padding:30px 32px;display:flex;align-items:center;gap:26px;opacity:0">
+   <svg width="120" height="120" viewBox="0 0 24 24" style="flex:none"><circle cx="12" cy="12" r="11" fill="#DC2626"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
+   <div><div style="font:800 50px/1.1 'Plus Jakarta Sans'">Les tricheurs sortent</div><div style="font:600 32px Inter;color:#475569;margin-top:6px">du classement du mois</div></div></div>
+</section>
+
+<!-- ============ S6 : LES NOTIFICATIONS ============ -->
+<section class="scene" id="s6">
+ <div class="bg bg-night"></div>
+ <div class="title" style="top:180px;font-size:76px;z-index:6" id="s6t">Active <span class="hl">les notifications</span></div>
+ <div class="phone" id="s6ph" style="top:560px"><div class="island"></div><div class="screen" style="background:linear-gradient(180deg,#1E3A5F,#0B1220)">
+   <div class="sbar dark" style="background:transparent"><span>07:42</span></div>
+   <div style="position:absolute;left:0;right:0;top:120px;text-align:center;color:#fff">
+     <div style="font:500 30px Inter;opacity:.9">mardi 1 décembre</div>
+     <div style="font:300 170px/1.1 Inter;letter-spacing:-4px">07:42</div></div>
+   <div id="s6n" class="notif" style="left:18px;right:18px;top:430px;padding:20px 22px;gap:16px;opacity:0;z-index:6;align-items:flex-start">
+     <div class="ic" style="width:66px;height:66px;border-radius:16px"><img src="emblem.png" style="width:54px"></div>
+     <div style="flex:1"><div style="display:flex;justify-content:space-between;font:600 22px Inter;color:#64748B"><span>Chrome · pubwek.com</span><span>maintenant</span></div>
+     <div style="font:800 29px 'Plus Jakarta Sans';margin-top:4px">Nouvelle campagne disponible !</div>
+     <div style="font:500 24px/1.32 Inter;color:#334155;margin-top:4px">Une nouvelle campagne « Pâtisserie Doux Matin » est disponible dans votre zone. Faites vite, d'autres partageurs de votre région peuvent en profiter avant vous !</div></div></div>
+ </div></div>
+ <svg id="s6vib" style="position:absolute;left:190px;top:900px;opacity:0;z-index:2" width="700" height="400" viewBox="0 0 700 400"><g fill="none" stroke="#FBBF24" stroke-width="10" stroke-linecap="round"><path d="M40 120 q-40 80 0 160"/><path d="M0 90 q-50 110 0 220"/><path d="M660 120 q40 80 0 160"/><path d="M700 90 q50 110 0 220"/></g></svg>
+ <div id="s6first" style="position:absolute;left:0;right:0;top:450px;text-align:center;opacity:0;z-index:9"><span class="pill" style="background:#FBBF24;color:#0F172A;font-size:50px;padding:16px 32px">Premier informé = premier payé</span></div>
+</section>
+
+<!-- ============ S7 : PARTAGE TON RANG ============ -->
+<section class="scene" id="s7">
+ <div class="bg bg-blue"></div><div class="dots"></div>
+ <div class="steptitle"><div class="row"><div class="badge">3</div><h1>Partage<br><span class="hl">ton rang</span></h1></div></div>
+ <div class="phone" id="s7ph" style="top:600px"><div class="island"></div><div class="screen"><div class="sbar"><span>19:05</span></div>
+   <div class="shot"><img id="s7img" src="c3_joined.png"></div><div class="ring" id="s7ring"></div>
+   <div id="s7st" style="position:absolute;inset:0;opacity:0;z-index:8;background:radial-gradient(100% 70% at 50% 25%,#7C4A03,#1A1206)">
+     <div class="sbar dark" style="background:transparent"><span>19:06</span></div>
+     <div style="position:absolute;left:28px;right:28px;top:56px;height:6px;border-radius:3px;background:rgba(255,255,255,.35)"><div style="height:100%;width:40%;background:#fff;border-radius:3px"></div></div>
+     <div style="position:absolute;left:28px;top:84px;display:flex;align-items:center;gap:16px;color:#fff">
+       <div style="width:66px;height:66px;border-radius:50%;background:#FBBF24;color:#0F172A;font:800 32px 'Plus Jakarta Sans';display:flex;align-items:center;justify-content:center">M</div>
+       <div><div style="font:800 28px 'Plus Jakarta Sans'">Mon statut</div><div style="font:500 22px Inter;opacity:.85">à l'instant</div></div></div>
+     <div style="position:absolute;left:0;right:0;top:250px;text-align:center;color:#fff">
+       <svg width="150" height="150" viewBox="0 0 24 24" style="margin:0 auto"><path d="M7 3h10v4a5 5 0 01-10 0z" fill="#FBBF24"/><path d="M7 5H4v1.5A3.5 3.5 0 007.3 10M17 5h3v1.5A3.5 3.5 0 0116.7 10" stroke="#FBBF24" stroke-width="1.6" fill="none"/><rect x="10.5" y="12" width="3" height="4" fill="#D97706"/><rect x="7.5" y="16" width="9" height="3" rx="1" fill="#FBBF24"/></svg>
+       <div style="font:800 44px 'Plus Jakarta Sans';margin-top:20px">Classement Pubwek</div>
+       <div style="font:800 150px/1 'Plus Jakarta Sans';color:#FBBF24;margin-top:20px">4<sup style="font-size:60px">e</sup></div>
+       <div style="font:700 40px Inter;margin-top:10px">dans le Littoral</div>
+       <div style="font:600 30px Inter;opacity:.85;margin-top:40px">Et toi ? Rejoins-moi sur pubwek.com</div></div>
+   </div>
+ </div></div>
+ <div class="tap" id="s7tap"></div>
+ <div id="s7lbl" class="chip" style="left:50%;top:470px;transform:translateX(-50%);opacity:0;z-index:12;font-size:36px;white-space:nowrap">Montre à tes contacts que tu es parmi les meilleurs</div>
+</section>
+
+<!-- ============ S8 : APPEL À L'ACTION ============ -->
+<section class="scene" id="s8">
+ <div class="bg" style="background:radial-gradient(100% 70% at 50% 25%,#7C4A03 0%,#3B2402 40%,#0B0A08 100%)"></div>
+ <div id="s8rays" style="position:absolute;left:540px;top:700px;width:1800px;height:1800px;margin:-900px 0 0 -900px;background:repeating-conic-gradient(from 0deg,rgba(251,191,36,.08) 0deg 10deg,rgba(251,191,36,0) 10deg 20deg);border-radius:50%"></div>
+ <div class="title" id="s8t" style="top:200px;font-size:78px;text-align:center;opacity:0">La saison de <span class="hl">décembre</span><br>a déjà commencé</div>
+ <div id="s8cd" style="position:absolute;left:100px;right:100px;top:520px;display:flex;gap:18px;justify-content:center;opacity:0">
+   <div class="cdb"><div class="n" id="cdj">30</div><div>JOURS</div></div><div class="cdb"><div class="n" id="cdh">05</div><div>HEURES</div></div><div class="cdb"><div class="n" id="cdm">22</div><div>MIN</div></div><div class="cdb"><div class="n" id="cds">43</div><div>S</div></div></div>
+ <div id="s8btn" style="position:absolute;left:100px;right:100px;top:860px;height:160px;border-radius:999px;background:#FBBF24;color:#0F172A;display:flex;align-items:center;justify-content:center;gap:20px;font:800 60px 'Plus Jakarta Sans';box-shadow:0 20px 60px rgba(251,191,36,.5);opacity:0">
+   <svg width="70" height="70" viewBox="0 0 24 24"><path d="M7 3h10v4a5 5 0 01-10 0z" fill="#0F172A"/><rect x="10.5" y="12" width="3" height="4" fill="#0F172A"/><rect x="7.5" y="16" width="9" height="3" rx="1" fill="#0F172A"/></svg>Je participe</div>
+ <div id="s8logo" style="position:absolute;left:540px;top:1180px;width:180px;height:180px;margin:-90px 0 0 -90px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 20px 60px rgba(0,0,0,.45);opacity:0"><img src="emblem.png" style="width:148px"></div>
+ <div id="s8url" style="position:absolute;left:0;right:0;top:1300px;text-align:center;font:800 64px 'Plus Jakarta Sans';opacity:0">pubwek.com</div>
+ <div class="tap" id="s8tap"></div>
+</section>
+<style>.cdb{width:180px;height:180px;border-radius:30px;background:#fff;color:#0F172A;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 22px Inter;letter-spacing:2px;box-shadow:0 20px 50px rgba(0,0,0,.45)}.cdb .n{font:800 90px/1 'Plus Jakarta Sans';letter-spacing:-2px;color:#08486E}</style>
+
+<div id="sub" style="position:absolute;left:50px;right:50px;top:1462px;text-align:center;z-index:50;display:none">
+  <span id="subt" style="display:inline;background:rgba(5,11,20,.82);color:#fff;font:800 46px/1.36 'Plus Jakarta Sans';padding:8px 22px;border-radius:18px;-webkit-box-decoration-break:clone;box-decoration-break:clone"></span></div>
+</div>
+<script src="billets.js"></script>
+<script>
+// ===================== moteur d'animation =====================
+const $=id=>document.getElementById(id);
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const P=(t,a,d)=>cl((t-a)/d);
+const eo=x=>1-Math.pow(1-x,3);
+const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const back=x=>{x=cl(x);const c1=1.9,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const lerp=(a,b,k)=>a+(b-a)*k;
+function st(el,{o,x=0,y=0,s=1,r=0,extra=''}){if(typeof el==='string')el=$(el);if(o!==undefined)el.style.opacity=o;el.style.transform=`translate(${x}px,${y}px) scale(${s}) rotate(${r}deg) ${extra}`;}
+function popIn(el,t,a,{dy=40,dur=.5}={}){const k=P(t,a,dur);st(el,{o:cl(k*2.5),y:(1-eo(k))*dy,s:lerp(.6,1,back(k))});}
+
+// Durées des scènes (secondes). Recalées sur la voix off au montage final.
+const T=window.T||{s1:[0,5],s2:[5,9],s3:[9,13.5],s4:[13.5,19],s5:[19,24.5],s6:[24.5,29],s7:[29,35],s8:[35,40],s9:[40,46.5]};
+const DUR=Math.max(...Object.values(T).map(v=>v[1]));
+const TR=.34; // durée des transitions
+
+// Écran de téléphone : zoom sur un rectangle (coordonnées CSS de la page, 390 px de large)
+const K=568/390, TOPB=128, SH=1230-128;
+function focus(img,ring,rect,z,ringO){
+  // rect = [x1,y1,x2,y2] ; z = zoom
+  const cx=(rect[0]+rect[2])/2*K, cy=(rect[1]+rect[3])/2*K;
+  let tx=568/2-cx*z, ty=SH*0.42-cy*z;
+  tx=cl(tx,568-568*z,0); ty=cl(ty,SH-844*K*z,0);
+  img.style.transform=`translate(${tx}px,${ty}px) scale(${z})`;
+  if(ring){const pad=10;ring.style.left=(tx+rect[0]*K*z-pad)+'px';ring.style.top=(TOPB+ty+rect[1]*K*z-pad)+'px';
+    ring.style.width=((rect[2]-rect[0])*K*z+pad*2)+'px';ring.style.height=((rect[3]-rect[1])*K*z+pad*2)+'px';ring.style.opacity=ringO;}
+  return {tx,ty,z};
+}
+function lerpRect(a,b,k){return a.map((v,i)=>lerp(v,b[i],k));}
+// position à l'écran (stage) d'un point de la page dans un téléphone
+function phonePt(ph,f,px,py,phoneTop){const left=240+16, top=(phoneTop)+16+TOPB;return [left+f.tx+px*K*f.z, top+f.ty+py*K*f.z];}
+function tap(el,t,a,x,y){const k=P(t,a-.35,.35),u=P(t,a,.5);const o=t<a-.35?0:(t<a+.5?1:1-P(t,a+.5,.25));
+  el.style.left=x+'px';el.style.top=y+'px';const press=t>=a&&t<a+.15?.82:1;
+  el.style.opacity=o;el.style.transform=`translate(${(1-eo(k))*60}px,${(1-eo(k))*80}px) scale(${press})`;
+  el.style.setProperty('--r',t>=a?1-u:0);el.style.setProperty('--rs',1+u*1.4);}
+
+// ---------- vidéos : positionnement image par image ----------
+let SEEKS=[];
+function vid(id,time,rate=1){const v=$(id);const d=(v.duration||10)-0.05;const tt=cl(time,0,d);
+  if(Math.abs(v.currentTime-tt)>0.004){SEEKS.push(new Promise(r=>v.addEventListener('seeked',r,{once:true})));v.currentTime=tt;}}
+window.videosReady=()=>[...document.querySelectorAll('video')].every(v=>v.readyState>=2);
+
+const LAST=Object.keys(T).pop();
+// ---------- préparation ----------
+function sbarHTML(time,dark){const c=dark?'#fff':'#111';
+ return `<span>${time}</span><span style="display:flex;align-items:center;gap:10px">
+ <svg width="30" height="22" viewBox="0 0 30 22"><rect x="0" y="15" width="5" height="7" rx="1" fill="${c}"/><rect x="8" y="10" width="5" height="12" rx="1" fill="${c}"/><rect x="16" y="5" width="5" height="17" rx="1" fill="${c}"/><rect x="24" y="0" width="5" height="22" rx="1" fill="${c}" opacity=".35"/></svg>
+ <span style="font:700 17px Inter;margin-left:-4px">4G</span>
+ <svg width="28" height="22" viewBox="0 0 24 18"><path d="M12 17.5l3.4-4.2a5.4 5.4 0 00-6.8 0z" fill="${c}"/><path d="M5.6 9.8a10 10 0 0112.8 0l-2 2.5a6.8 6.8 0 00-8.8 0z" fill="${c}"/><path d="M2.4 6a15 15 0 0119.2 0l-2 2.4a12 12 0 00-15.2 0z" fill="${c}" opacity=".9"/></svg>
+ <span style="display:flex;align-items:center;gap:6px;font:700 19px Inter">78
+ <svg width="40" height="22" viewBox="0 0 40 22"><rect x="1" y="2" width="34" height="18" rx="5" fill="none" stroke="${c}" stroke-width="2" opacity=".55"/><rect x="4" y="5" width="22" height="12" rx="2.5" fill="${c}"/><rect x="36.5" y="8" width="3" height="6" rx="1.5" fill="${c}" opacity=".55"/></svg></span></span>`;}
+const CHROME=`<svg width="34" height="34" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z" fill="none" stroke="#5f6368" stroke-width="2" stroke-linejoin="round"/></svg>
+ <div class="url"><svg width="26" height="26" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" fill="#5f6368"/><path d="M8 10V7a4 4 0 018 0v3" stroke="#5f6368" stroke-width="2.2" fill="none"/></svg>pubwek.com</div>
+ <div style="width:36px;height:36px;border:3px solid #5f6368;border-radius:8px;display:flex;align-items:center;justify-content:center;font:700 17px Inter;color:#5f6368">3</div>
+ <svg width="12" height="36" viewBox="0 0 6 24"><circle cx="3" cy="4" r="2.6" fill="#5f6368"/><circle cx="3" cy="12" r="2.6" fill="#5f6368"/><circle cx="3" cy="20" r="2.6" fill="#5f6368"/></svg>`;
+document.querySelectorAll('.sbar').forEach(b=>{const tm=(b.querySelector('span')||{}).textContent||'08:16';b.innerHTML=sbarHTML(tm,b.classList.contains('dark'));});
+document.querySelectorAll('.phone').forEach(ph=>{
+  ph.insertAdjacentHTML('beforeend','<div class="pbtn" style="right:-6px;top:250px;height:110px"></div><div class="pbtn" style="right:-6px;top:395px;height:70px"></div>');
+  const sc=ph.querySelector('.screen');
+  if(sc.querySelector('.shot')){const c=document.createElement('div');c.className='chrome';c.innerHTML=CHROME;sc.appendChild(c);}
+  const dark=!sc.querySelector('.shot');
+  sc.insertAdjacentHTML('beforeend',`<div class="gbar${dark?' light':''}"></div><div class="glare"></div>`);
+});
+
+
+// ---------- préparation (nouveautés partageurs) ----------
+const X=window.EXTRA||{};
+const CF=[];for(let i=0;i<60;i++){const d=document.createElement('div');const col=['#FBBF24','#F59E0B','#fff','#22C55E','#3B82F6','#EF4444'][i%6];
+  d.style.cssText=`position:absolute;width:${14+(i%3)*6}px;height:${24+(i%4)*6}px;background:${col};border-radius:3px;opacity:0`;$('s2conf').appendChild(d);CF.push({d,x:(i*97)%1080,v:400+(i*53)%500,sp:(i%2?1:-1)*(200+(i*31)%300),dl:(i%10)*.05});}
+
+function S1(t){
+  const C=X.s1||{tag:.1,nw:.35,t0:1.6,thx:3.0};
+  $('s1burst').style.opacity=P(t,C.nw,.4);$('s1burst').style.transform=`rotate(${t*10}deg)`;
+  popIn($('s1tag'),t,C.tag,{dy:-30});
+  const k=P(t,C.nw,.35);const sh=t>C.nw&&t<C.nw+.5?Math.sin(t*70)*10*(1-P(t,C.nw,.5)):0;
+  st('s1new',{o:cl(k*3),s:lerp(2.4,1,eo(k))*(t>C.nw+.6?1+.03*Math.sin(t*5):1),x:sh});
+  popIn($('s1t0'),t,C.t0,{dy:40});popIn($('s1thanks'),t,C.thx,{dy:30});
+}
+function S2(t){
+  const C=X.s2||{conf:.1,t:.5,sub:2.0,top:3.4};
+  const tr=P(t,C.conf,.5);st('s2trophy',{o:cl(tr*3)*(1-P(t,C.t+.4,.3)),s:lerp(.3,1.2,back(tr))});
+  $('s2rays').style.transform=`rotate(${t*12}deg)`;
+  popIn($('s2t'),t,C.t,{dy:30});popIn($('s2sub'),t,C.sub,{dy:30});
+  const ph=$('s2ph');st(ph,{y:(1-eo(P(t,.3,.6)))*700});
+  const b=P(t,C.top,.35);$('s2imgA').style.opacity=1-b;$('s2imgB').style.opacity=b;
+  if(b>0)focus($('s2imgB'),$('s2ring'),[30,40,362,270],1,P(t,C.top+.25,.25));
+  else focus($('s2imgA'),$('s2ring'),[40,205,350,315],1.2,P(t,1.1,.25));
+  $('s2ex').style.opacity=b;
+  CF.forEach(q=>{const k=t-C.conf-q.dl;if(k<0||k>2.6){q.d.style.opacity=0;return}q.d.style.opacity=1-P(k,2,.6);
+    q.d.style.left=(q.x+Math.sin(k*4+q.x)*40)+'px';q.d.style.top=(-60+q.v*k+180*k*k)+'px';q.d.style.transform=`rotate(${q.sp*k}deg)`;});
+}
+function S3(t){
+  stepTitle('s3',t);
+  const C=X.s3||{tap1:1.2,modal:1.5,type:2.4,tap2:3.6,done:3.9,priv:4.6};
+  document.querySelectorAll('#s3 .st3').forEach((c,i)=>popIn(c,t,[C.tap1-.4,C.type,C.done][i],{dy:30}));
+  const ph=$('s3ph');st(ph,{y:(1-eo(P(t,.1,.6)))*700});
+  const im=[$('s3a'),$('s3b'),$('s3c'),$('s3d')];let cur=0;
+  if(t>=C.done)cur=3;else if(t>=C.type+.5)cur=2;else if(t>=C.modal)cur=1;
+  im.forEach((e,i)=>e.style.opacity=i===cur?1:0);
+  let f,tp=null;
+  if(cur===0){f=focus(im[0],$('s3ring'),[45,346,195,392],1.1,P(t,.6,.25));tp=[120,369];}
+  else if(cur===1){f=focus(im[1],$('s3ring'),[32,308,358,353],1,1);tp=[195,330];}
+  else if(cur===2){f=focus(im[2],$('s3ring'),t<C.tap2-.6?[32,308,358,353]:[32,600,358,637],1,1);tp=[195,618];}
+  else{f=focus(im[3],$('s3ring'),[45,126,345,175],1.1,P(t,C.done+.1,.25));}
+  if(tp){const [x,y]=phonePt(ph,f,tp[0],tp[1],620);
+    if(t<C.modal)tap($('s3tap'),t,C.tap1,x,y);else if(t<C.type+.5)tap($('s3tap'),t,C.modal+.4,x,y);else tap($('s3tap'),t,C.tap2,x,y);}
+  else $('s3tap').style.opacity=0;
+  const to=P(t,C.done,.3);$('s3toast').style.opacity=to*(1-P(t,C.priv-.2,.2));$('s3toast').style.transform=`translateX(-50%) scale(${lerp(.7,1,back(to))})`;
+  popIn($('s3priv'),t,C.priv,{dy:40});
+}
+function S4(t){
+  stepTitle('s4',t);
+  const C=X.s4||{benin:.9,dep:1.6,goal:3.0};
+  const cs=document.querySelectorAll('#s4 .c4');popIn(cs[0],t,C.benin,{dy:30});popIn(cs[1],t,C.dep,{dy:30});
+  const ph=$('s4ph');st(ph,{y:(1-eo(P(t,.1,.6)))*700});
+  const r=t<C.goal?[45,192,345,256]:[45,266,345,332];
+  focus($('s4img'),$('s4ring'),r,1.25,P(t,C.benin,.25));
+  popIn($('s4goal'),t,C.goal+.2,{dy:40});
+}
+function S5(t){
+  const C=X.s5||[.6,1.8,3.2];
+  popIn($('s5t'),t,.1,{dy:30});
+  document.querySelectorAll('#s5 .rule').forEach((e,i)=>{const k=P(t,C[i],.45);st(e,{o:cl(k*2.5),x:(1-eo(k))*-200,s:lerp(.9,1,back(k))});});
+}
+function S6(t){
+  const C=X.s6||{notif:1.4,first:3.4};
+  popIn($('s6t'),t,.1,{dy:40});
+  const ph=$('s6ph');st(ph,{y:(1-eo(P(t,.1,.6)))*700});
+  const n=P(t,C.notif,.5);st('s6n',{o:cl(n*3),y:(1-back(n))*-160});
+  const vib=t>C.notif-.1&&t<C.notif+1.2;ph.style.marginLeft=vib?Math.sin(t*95)*7+'px':'0px';$('s6vib').style.opacity=vib?(Math.sin(t*40)>0?1:.3):0;
+  const f=P(t,C.first,.35);st('s6first',{o:cl(f*3),s:lerp(1.8,1,eo(f))});
+}
+function S7(t){
+  stepTitle('s7',t);
+  const C=X.s7||{tap:1.4,status:1.8,lbl:2.4};
+  const ph=$('s7ph');st(ph,{y:(1-eo(P(t,.1,.6)))*700});
+  const f=focus($('s7img'),$('s7ring'),[45,351,345,386],1.15,P(t,.6,.25));
+  const [x,y]=phonePt(ph,f,195,368,600);tap($('s7tap'),t,C.tap,x,y);
+  const s=P(t,C.status,.4);$('s7st').style.opacity=s;$('s7st').style.transform=`translateY(${(1-eo(s))*100}px)`;
+  popIn($('s7lbl'),t,C.lbl,{dy:-20});$('s7lbl').style.transform+=' translateX(-50%)';
+}
+function S8(t){
+  const C=X.s8||{t:.1,cd:.6,btn:2.0,tap:3.2,logo:3.6,url:3.9};
+  $('s8rays').style.transform=`rotate(${t*10}deg)`;
+  popIn($('s8t'),t,C.t,{dy:30});popIn($('s8cd'),t,C.cd,{dy:30});
+  const sec=Math.max(0,43-Math.floor(t));$('cds').textContent=String(sec).padStart(2,'0');
+  const b=P(t,C.btn,.45);st('s8btn',{o:cl(b*3),s:lerp(.6,1,back(b))*(t>C.btn+.6?1+.04*Math.sin(t*7):1)*(t>C.tap&&t<C.tap+.15?.94:1)});
+  tap($('s8tap'),t,C.tap,820,940);
+  const l=P(t,C.logo,.5);st('s8logo',{o:cl(l*3),s:lerp(.3,1,back(l))});popIn($('s8url'),t,C.url,{dy:20});
+}
+
+// ---------- transitions entre scènes ----------
+function sceneWrap(id,t){
+  if(!T[id]){$(id).style.display='none';return null;}
+  const [a,b]=T[id],el=$(id);
+  if(t<a-0.0001||(t>b+TR&&id!==LAST)){el.style.display='none';return null;}
+  el.style.display='block';
+  let x=0,o=1,s=1,blur=0;
+  if(id!=='s1'){const k=eo(P(t,a,TR));x=(1-k)*1080;}
+  if(t>b&&id!==LAST){const e=eio(P(t,b,TR));x=-e*380;o=1-e*.6;s=1-e*.06;blur=e*8;}
+  el.style.opacity=o;el.style.transform=`translateX(${x}px) scale(${s})`;el.style.filter=blur?`blur(${blur}px)`:'none';
+  el.style.zIndex=t>b?1:2;
+  return t-a;
+}
+
+
+function stepTitle(sc,t){const h=document.querySelector(`#${sc} .steptitle`);const k=P(t,.1,.45);st(h,{o:cl(k*2),x:(1-eo(k))*-80});
+  const b=document.querySelector(`#${sc} .badge`);st(b,{s:lerp(.3,1,back(P(t,.1,.5))),r:(1-eo(P(t,.1,.5)))*-90});}
+
+function mkTap(sc){const d=document.createElement('div');d.className='tap';d.id=sc+'tap';$(sc).appendChild(d);return d;}
+
+// ---------- sous-titres ----------
+window.SUBS=window.SUBS||[]; // [[début,fin,"texte"],...]
+function SUB(t){const s=SUBS.find(s=>t>=s[0]&&t<s[1]);const box=$('sub');if(!s||!SUBS.length){box.style.display='none';return}
+  box.style.display='block';$('subt').textContent=s[2];const k=P(t,s[0],.12);box.style.opacity=k;box.style.transform=`translateY(${(1-k)*10}px)`;}
+
+
+const FN={};for(const k of Object.keys(T)){FN[k]=window['S'+k.slice(1)]||eval('S'+k.slice(1));}
+window.render=function(t){SEEKS=[];for(const id in FN){const lt=sceneWrap(id,t);if(lt!==null)FN[id](lt);}SUB(t);return Promise.all(SEEKS).then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));};
+window.DUR=DUR;
+render(0);
+</script></body></html>

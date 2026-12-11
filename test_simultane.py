@@ -283,7 +283,7 @@ for _ in range(TOURS):
         db.session.add(d)
         db.session.commit()
         aid, did = a.id, d.id
-    ensemble([(lambda c: lambda: c.post(f"/admin/remboursements/{did}/traiter"))(c) for c in ad])
+    ensemble([(lambda c: lambda: c.post(f"/admin/remboursements/{did}/traiter", data={"mode": "portefeuille"}))(c) for c in ad])
     trop += abs(un("select wallet_balance from users where id=:u", u=aid) - 700) + abs(ecart(aid))
 verifier("700 FCFA rendus une seule fois", trop == 0, trop)
 

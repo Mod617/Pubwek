@@ -273,7 +273,7 @@ with app.app_context():
     did = d.id
 admin = app.test_client()
 admin.post("/login", data={"email": os.environ["ADMIN_EMAIL"], "password": os.environ["ADMIN_PASSWORD"]})
-admin.post(f"/admin/remboursements/{did}/traiter")
+admin.post(f"/admin/remboursements/{did}/traiter", data={"mode": "portefeuille"})
 verifier("1 100 rendus, une seule fois", etat(x)["solde"] == 1100 and etat(x)["net"] == 0, etat(x))
 
 print("Parcours au hasard : 150 annonceurs")

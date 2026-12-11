@@ -449,7 +449,7 @@
             {% elif camp.admin_status == "rejected" or camp.status == "rejete" %}
               {% if camp.refund_status == "processed" %}
                 <span class="pw-chip pw-chip-success">Remboursement traité</span>
-                <p class="mt-0.5 font-caption text-caption text-on-surface-variant">Virement effectué manuellement.</p>
+                <p class="mt-0.5 font-caption text-caption text-on-surface-variant">{{ camp.refund_processed_note or "Remboursement effectué." }}</p>
               {% elif camp.refund_status == "requested" %}
                 <span class="pw-chip pw-chip-neutral">Demande reçue</span>
                 <p class="mt-0.5 font-caption text-caption text-on-surface-variant">Coordonnées transmises, à traiter sous 48h.</p>

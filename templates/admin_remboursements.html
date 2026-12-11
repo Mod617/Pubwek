@@ -91,9 +91,24 @@
 
         <div class="pw-modal-body">
           <p class="font-caption text-caption text-on-surface-variant">
-            À confirmer uniquement après avoir effectué le virement manuel vers
-            <strong class="text-slate-midnight">{{ d.payment_method_details or "les coordonnées fournies" }}</strong>.
+            Montant : <strong class="text-slate-midnight">{{ "{:,.0f}".format(d.campaign.total_cost or 0).replace(",", " ") if d.campaign else "-" }} FCFA</strong>.
+            Comment l'annonceur est-il remboursé ?
           </p>
+          <label class="flex items-start gap-2 rounded-xl border border-outline-variant p-space-sm cursor-pointer">
+            <input type="radio" name="mode" value="virement" required class="mt-1">
+            <span class="font-caption text-caption">
+              <strong class="text-slate-midnight">J'ai déjà envoyé l'argent par virement</strong> vers
+              {{ d.payment_method_details or "les coordonnées fournies" }}.
+              Son portefeuille Pubwek ne sera <strong>pas</strong> crédité.
+            </span>
+          </label>
+          <label class="flex items-start gap-2 rounded-xl border border-outline-variant p-space-sm cursor-pointer">
+            <input type="radio" name="mode" value="portefeuille" required class="mt-1">
+            <span class="font-caption text-caption">
+              <strong class="text-slate-midnight">Créditer son portefeuille Pubwek</strong> (aucun virement à faire).
+              Il pourra relancer une campagne ou demander un retrait.
+            </span>
+          </label>
           <div>
             <label class="pw-label">Note (optionnelle)</label>
             <textarea name="admin_note" class="pw-input resize-y" rows="2"
@@ -103,7 +118,7 @@
 
         <div class="pw-modal-foot">
           <button type="button" class="pw-btn pw-btn-sm pw-btn-neutral pw-modal-close">Annuler</button>
-          <button type="submit" class="pw-btn pw-btn-sm pw-btn-primary">Confirmer le paiement</button>
+          <button type="submit" class="pw-btn pw-btn-sm pw-btn-primary">Confirmer le remboursement</button>
         </div>
       </form>
     </div>
@@ -171,7 +186,19 @@
               <span class="pw-chip pw-chip-neutral">{{ d.status }}</span>
             {% endif %}
           </td>
-          <td class="font-caption text-caption text-on-surface-variant">{{ d.admin_notes or "-" }}</td>
+          <td class="font-caption text-caption text-on-surface-variant">
+            {{ d.admin_notes or "-" }}
+            {% if d.credit_portefeuille %}
+            <form action="{{ url_for('annuler_credit_remboursement', refund_id=d.id) }}" method="POST" class="mt-1"
+                  onsubmit="return confirm('Retirer {{ '{:,.0f}'.format(d.credit_portefeuille).replace(',', ' ') }} FCFA du portefeuille de cet annonceur ? À faire seulement si vous lui avez déjà envoyé l\'argent par virement.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <p class="text-error">{{ "{:,.0f}".format(d.credit_portefeuille).replace(",", " ") }} FCFA aussi crédités sur son portefeuille.</p>
+              <button type="submit" class="pw-btn pw-btn-sm pw-btn-neutral !text-error !py-1 !text-[12px] mt-0.5">
+                Déjà payé par virement : retirer du portefeuille
+              </button>
+            </form>
+            {% endif %}
+          </td>
           <td class="font-caption text-caption text-on-surface-variant whitespace-nowrap">
             {{ d.updated_at | heure_locale if d.updated_at else "-" }}
           </td>

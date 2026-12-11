@@ -464,7 +464,7 @@
               {% elif camp.refund_status == "available" %}
                 <span class="pw-chip pw-chip-warning">Remboursement débloqué</span>
                 <p class="mt-0.5 font-caption text-caption text-on-surface-variant">
-                  En attente que l'annonceur soumette ses coordonnées.
+                  Montant crédité sur son portefeuille. En attente de sa demande de virement.
                 </p>
               {% elif camp.paid %}
                 <form action="{{ url_for('autoriser_remboursement_admin', campaign_id=camp.id) }}" method="POST">

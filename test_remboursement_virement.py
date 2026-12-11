@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """Remboursement d'une campagne rejetée : jamais payé deux fois.
 
-- "virement"     : l'admin a déjà envoyé l'argent, le portefeuille ne bouge pas ;
-- "portefeuille" : le portefeuille est crédité une seule fois ;
-- sans choix     : rien n'est fait ;
-- un ancien double remboursement (virement + crédit) peut être annulé, une seule fois.
+1. l'admin active le remboursement -> + montant sur le portefeuille ;
+2. l'annonceur demande le virement -> - montant ;
+3a. l'admin valide (virement fait) -> rien ne bouge ;
+3b. l'admin refuse la demande      -> + montant.
+Un ancien double remboursement (virement + crédit) peut être annulé, une seule fois.
 
 Base JETABLE : DATABASE_URL=sqlite:///test_rembourse.db python test_remboursement_virement.py
 """
@@ -63,24 +64,90 @@ with admin.session_transaction() as s:
     s["_user_id"] = admin_ident
     s["_fresh"] = True
 
-print("Sans choix : rien ne se passe")
+def annonceur_client(uid):
+    cl = app.test_client()
+    with app.app_context():
+        ident = db.session.get(User, uid).get_id()
+    with cl.session_transaction() as s:
+        s["_user_id"] = ident
+        s["_fresh"] = True
+    return cl
+
+
+def campagne_rejetee():
+    """Campagne payée puis rejetée, remboursement pas encore activé."""
+    u, c, d = cas()
+    with app.app_context():
+        db.session.delete(db.session.get(RefundRequest, d))
+        camp = db.session.get(Campaign, c)
+        camp.refund_status = None
+        camp.payment_status = "paid"
+        db.session.commit()
+    return u, c
+
+
+def derniere_demande(c):
+    with app.app_context():
+        return RefundRequest.query.filter_by(campaign_id=c).order_by(RefundRequest.id.desc()).first().id
+
+
+COORD = {"refund_method": "MTN Mobile Money", "refund_phone": "+22901000000"}
+
+print("1. Activation : le montant arrive sur le portefeuille, une seule fois")
+u, c = campagne_rejetee()
+admin.post(f"/admin/campaign/{c}/autoriser_remboursement")
+admin.post(f"/admin/campaign/{c}/autoriser_remboursement")
+verifier("550 crédités une fois", solde(u) == 550, solde(u))
+cl = annonceur_client(u)
+r = cl.post(f"/annonceur/campaign/{c}/resoumettre", data={"promotion_detail": "x", "description": "y"})
+with app.app_context():
+    verifier("plus de correction possible", db.session.get(Campaign, c).refund_status == "available")
+
+m = cl.get("/mes-campagnes")
+verifier("Mes campagnes s'affiche avec le bouton de virement", m.status_code == 200 and "Demander le virement" in m.get_data(as_text=True))
+print("2. Demande : le montant quitte le portefeuille")
+cl.post(f"/annonceur/campaign/{c}/reclamer_remboursement", data=COORD)
+d = derniere_demande(c)
+verifier("portefeuille à 0", solde(u) == 0, solde(u))
+verifier("historique du portefeuille s'affiche", cl.get("/partageur/mes-retraits").status_code == 200 and "Remboursement vers Mobile Money" in cl.get("/partageur/mes-retraits").get_data(as_text=True))
+
+print("3b. Refus : le montant revient")
+admin.post(f"/admin/remboursements/{d}/refuser", data={"admin_note": "mauvais numéro"})
+verifier("550 rendus", solde(u) == 550, solde(u))
+admin.post(f"/admin/remboursements/{d}/refuser", data={"admin_note": "encore"})
+verifier("rendus une seule fois", solde(u) == 550, solde(u))
+
+print("Nouvelle demande puis 3a. validation : rien ne bouge")
+cl.post(f"/annonceur/campaign/{c}/reclamer_remboursement", data=COORD)
+d = derniere_demande(c)
+verifier("portefeuille à 0 après la 2e demande", solde(u) == 0, solde(u))
+admin.post(f"/admin/remboursements/{d}/traiter")
+verifier("demande traitée", statut(d) == "processed", statut(d))
+verifier("portefeuille toujours à 0", solde(u) == 0, solde(u))
+page = admin.get("/admin/remboursements").get_data(as_text=True)
+verifier("aucun bouton de rattrapage", f"/admin/remboursements/{d}/annuler_credit" not in page)
+with app.app_context():
+    mvts = WalletTransaction.query.filter_by(user_id=u).all()
+    verifier("journal cohérent", round(sum(m.amount for m in mvts), 2) == solde(u))
+
+print("Montant déjà dépensé : la demande est refusée")
+u, c = campagne_rejetee()
+admin.post(f"/admin/campaign/{c}/autoriser_remboursement")
+with app.app_context():
+    db.session.get(User, u).wallet_balance = 100.0
+    db.session.commit()
+annonceur_client(u).post(f"/annonceur/campaign/{c}/reclamer_remboursement", data=COORD)
+with app.app_context():
+    verifier("pas de demande créée", RefundRequest.query.filter_by(campaign_id=c).count() == 0)
+verifier("solde intact", solde(u) == 100, solde(u))
+
+print("Ancienne demande (activée avant ce correctif) : validation sans crédit")
 u, c, d = cas()
 admin.post(f"/admin/remboursements/{d}/traiter")
-verifier("demande toujours en attente", statut(d) == "pending", statut(d))
-verifier("portefeuille intact", solde(u) == 0, solde(u))
-
-print("Virement déjà fait : le portefeuille n'est pas crédité")
-admin.post(f"/admin/remboursements/{d}/traiter", data={"mode": "virement"})
-verifier("demande traitée", statut(d) == "processed", statut(d))
 verifier("portefeuille à 0", solde(u) == 0, solde(u))
-with app.app_context():
-    verifier("note claire", "virement" in (db.session.get(Campaign, c).refund_processed_note or ""))
-
-print("Crédit portefeuille : crédité une seule fois")
 u, c, d = cas()
-admin.post(f"/admin/remboursements/{d}/traiter", data={"mode": "portefeuille"})
-admin.post(f"/admin/remboursements/{d}/traiter", data={"mode": "portefeuille"})
-verifier("550 crédités une fois", solde(u) == 550, solde(u))
+admin.post(f"/admin/remboursements/{d}/refuser", data={"admin_note": "x"})
+verifier("refus sans argent inventé", solde(u) == 0, solde(u))
 
 print("Rattrapage d'un ancien double remboursement (cas gagnon.carmel)")
 u, c, d = cas()

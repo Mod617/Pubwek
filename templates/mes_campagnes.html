@@ -80,7 +80,7 @@
               <span class="material-symbols-outlined text-[14px] shrink-0">info</span>
               <span><strong>Demande de remboursement refusée :</strong>
                 {{ campaign.refund_rejection_reason or "Motif non précisé par l'administration." }}
-                Corrigez vos coordonnées et renvoyez votre demande.</span>
+                Le montant est revenu sur votre portefeuille. Corrigez vos coordonnées et renvoyez votre demande.</span>
             </p>
             <button type="button" class="pw-btn pw-btn-sm pw-btn-neutral !text-error w-full mt-1.5"
                     data-pw-modal="refundModal{{ campaign.id }}">
@@ -88,16 +88,16 @@
             </button>
 
           {% elif campaign.can_claim_refund %}
-            <div class="flex flex-wrap gap-space-2xs">
-              <button type="button" class="pw-btn pw-btn-sm pw-btn-secondary flex-1 min-w-[11rem]"
-                      data-pw-modal="editModal{{ campaign.id }}">
-                <span class="material-symbols-outlined text-[18px]">edit</span> Corriger &amp; resoumettre
-              </button>
-              <button type="button" class="pw-btn pw-btn-sm pw-btn-neutral !text-error flex-1 min-w-[11rem]"
-                      data-pw-modal="refundModal{{ campaign.id }}">
-                <span class="material-symbols-outlined text-[18px]">savings</span> Remboursement (48h)
-              </button>
-            </div>
+            <p class="flex items-start gap-1 rounded-xl bg-brand-light px-space-sm py-1.5 font-caption text-caption text-brand-deep">
+              <span class="material-symbols-outlined text-[14px] shrink-0">savings</span>
+              <span><strong>Remboursement accordé.</strong>
+                {{ "{:,.0f}".format(campaign.total_cost).replace(",", " ") }} XOF ont été remis sur votre portefeuille.
+                Demandez leur virement vers votre Mobile Money.</span>
+            </p>
+            <button type="button" class="pw-btn pw-btn-sm pw-btn-neutral !text-error w-full mt-1.5"
+                    data-pw-modal="refundModal{{ campaign.id }}">
+              <span class="material-symbols-outlined text-[18px]">savings</span> Demander le virement (48h)
+            </button>
 
           {% else %}
             <div class="flex flex-wrap gap-space-2xs">
@@ -276,8 +276,9 @@
 
             <div class="pw-modal-body">
               <p class="font-caption text-caption text-on-surface-variant">
-                Le remboursement de <strong class="text-slate-midnight">{{ "{:,.0f}".format(campaign.total_cost) }} XOF</strong>
-                sera versé directement sur votre compte sous un délai maximal de <strong class="text-slate-midnight">48 heures</strong>.
+                <strong class="text-slate-midnight">{{ "{:,.0f}".format(campaign.total_cost) }} XOF</strong>
+                seront retirés de votre portefeuille Pubwek et versés sur votre compte Mobile Money sous un délai maximal de
+                <strong class="text-slate-midnight">48 heures</strong>. Si la demande est refusée, ils reviennent sur votre portefeuille.
               </p>
               <div>
                 <label class="pw-label">Moyen de réception</label>

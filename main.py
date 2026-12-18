@@ -61,6 +61,7 @@ from models import (
     CampaignClick,
     CampaignShare,
     ContactMessage,          # 🆕
+    ContactEchange,          # 🆕 fil de conversation du support
     Notification,
     RefundRequest,
     SystemConfig,
@@ -616,6 +617,16 @@ with app.app_context():
         ))
         db.session.execute(text(
             "ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS replied_by_admin_id INTEGER REFERENCES users(id)"
+        ))
+        # 🆕 Messagerie support (emails reçus sur support@pubwek.com)
+        db.session.execute(text(
+            "ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS origine VARCHAR(20) DEFAULT 'formulaire'"
+        ))
+        db.session.execute(text(
+            "ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS resend_email_id VARCHAR(100)"
+        ))
+        db.session.execute(text(
+            "ALTER TABLE contact_messages ADD COLUMN IF NOT EXISTS message_id_email VARCHAR(255)"
         ))
         db.session.commit()
         logger.info("Migration contact_messages.admin_reply / replied_at / replied_by_admin_id vérifiée.")
@@ -10097,6 +10108,13 @@ def envoyer_email_contact_async(app, contact_msg_id):
 @limiter.limit("20 per hour", methods=["POST"])
 def contact():
     if request.method == "POST":
+        # 🆕 Piège à robots (champ invisible) : un robot le remplit, un humain
+        # ne le voit pas. On fait comme si tout allait bien, sans rien enregistrer.
+        if request.form.get("site_web", "").strip():
+            logger.info("[CONTACT] Message de robot ignoré (piège rempli), ip=%s", ip_client())
+            flash("Votre message a bien été envoyé ! Nous vous répondrons dans les plus brefs délais.", "success")
+            return redirect(url_for("contact"))
+
         name = bleach.clean(request.form.get("name", "").strip())
         email = request.form.get("email", "").strip()
         subject = bleach.clean(request.form.get("subject", "").strip())
@@ -10145,8 +10163,21 @@ def contact():
 
 
 # ==========================================
-# 🆕 ROUTE ADMIN : LISTE DES MESSAGES DE CONTACT
+# 🆕 ROUTE ADMIN : LISTE DES MESSAGES DE CONTACT (fils de conversation)
 # ==========================================
+def fil_conversation(m):
+    """Liste chronologique des messages d'une conversation de support :
+    message initial, ancienne réponse unique (avant les fils), puis échanges."""
+    fil = [dict(sens="client", corps=m.message, date=m.created_at, auteur=m.name)]
+    if m.admin_reply:  # réponse envoyée avant l'arrivée des fils de conversation
+        fil.append(dict(sens="admin", corps=m.admin_reply, date=m.replied_at or m.created_at,
+                        auteur=(m.replied_by.pseudo or m.replied_by.email) if m.replied_by else "Pubwek"))
+    for e in m.echanges:
+        auteur = m.name if e.sens == "client" else ((e.admin.pseudo or e.admin.email) if e.admin else "Pubwek")
+        fil.append(dict(sens=e.sens, corps=e.corps, date=e.created_at, auteur=auteur))
+    return fil
+
+
 @app.route("/admin/contacts")
 @login_required
 def admin_contacts():
@@ -10156,9 +10187,13 @@ def admin_contacts():
 
     for m in messages:
         m.demandeur = db.session.get(User, m.user_id) if m.user_id else None
+        m.fil = fil_conversation(m)
+        m.derniere_activite = max(x["date"] for x in m.fil if x["date"])
 
-    nouveaux = [m for m in messages if not m.archive_le and m.status == "nouveau"]
-    traites = [m for m in messages if not m.archive_le and m.status != "nouveau"]
+    nouveaux = sorted((m for m in messages if not m.archive_le and m.status == "nouveau"),
+                      key=lambda m: m.derniere_activite, reverse=True)
+    traites = sorted((m for m in messages if not m.archive_le and m.status != "nouveau"),
+                     key=lambda m: m.derniere_activite, reverse=True)
     archives = sorted((m for m in messages if m.archive_le), key=lambda m: m.archive_le, reverse=True)
 
     return render_template(
@@ -10166,11 +10201,12 @@ def admin_contacts():
         nouveaux=nouveaux,
         traites=traites,
         archives=archives,
+        support_email=current_app.config.get("SUPPORT_EMAIL") or "support@pubwek.com",
     )
 
 
 # ==========================================
-# ROUTES ADMIN : RÉPONDU AILLEURS, ARCHIVER, SORTIR DES ARCHIVES
+# ROUTES ADMIN : RÉPONDU AILLEURS, SPAM, ARCHIVER, SORTIR DES ARCHIVES
 # ==========================================
 @app.route("/admin/contacts/<int:message_id>/<action>", methods=["POST"])
 @login_required
@@ -10178,7 +10214,7 @@ def admin_contacts():
 def classer_message_contact(message_id, action):
     verifier_droits_admin("gerer_contacts")
     msg = db.session.get(ContactMessage, message_id)
-    if not msg or action not in ("repondu-ailleurs", "archiver", "desarchiver"):
+    if not msg or action not in ("repondu-ailleurs", "spam", "archiver", "desarchiver"):
         abort(404)
 
     if action == "repondu-ailleurs":
@@ -10188,18 +10224,26 @@ def classer_message_contact(message_id, action):
         msg.replied_at = datetime.utcnow()
         msg.replied_by_admin_id = current_user.id
         flash(f"Message de {msg.name} marqué comme répondu.", "success")
+    elif action == "spam":
+        # 🆕 Spam : archivé sans réponse. Les emails suivants du même
+        # expéditeur sur ce fil restent rangés, sans notifier les admins.
+        msg.status = "spam"
+        msg.archive_le = datetime.utcnow()
+        flash(f"Message de {msg.name} classé comme spam.", "success")
     elif action == "archiver":
         msg.archive_le = datetime.utcnow()
         flash(f"Message de {msg.name} archivé.", "success")
     else:
         msg.archive_le = None
+        if msg.status == "spam":
+            msg.status = "nouveau"
         flash(f"Message de {msg.name} sorti des archives.", "success")
     db.session.commit()
     return redirect(url_for("admin_contacts"))
 
 
 # ==========================================
-# 🆕 ROUTE ADMIN : RÉPONDRE À UN MESSAGE DE CONTACT
+# 🆕 ROUTE ADMIN : RÉPONDRE DANS UNE CONVERSATION DE SUPPORT
 # ==========================================
 @app.route("/admin/contacts/<int:message_id>/repondre", methods=["POST"])
 @login_required
@@ -10212,10 +10256,6 @@ def repondre_message_contact(message_id):
         flash("Message introuvable.", "danger")
         return redirect(url_for("admin_contacts"))
 
-    if msg.status == "traite":
-        flash("Une réponse a déjà été envoyée pour ce message.", "warning")
-        return redirect(url_for("admin_contacts"))
-
     reply_text = request.form.get("reply_message", "").strip()
     if not reply_text:
         flash("Veuillez rédiger une réponse avant de l'envoyer.", "warning")
@@ -10225,16 +10265,24 @@ def repondre_message_contact(message_id):
         flash("La réponse est trop longue (5000 caractères maximum).", "warning")
         return redirect(url_for("admin_contacts"))
 
-    msg.admin_reply = bleach.clean(reply_text)
+    # Plusieurs réponses possibles : chaque réponse est un nouvel échange du fil.
+    echange = ContactEchange(
+        contact_message_id=msg.id,
+        sens="admin",
+        corps=bleach.clean(reply_text),
+        admin_id=current_user.id,
+    )
+    db.session.add(echange)
     msg.replied_at = datetime.utcnow()
     msg.replied_by_admin_id = current_user.id
     msg.status = "traite"
+    msg.archive_le = None
     db.session.commit()
 
     if current_app.config.get("RESEND_API_KEY"):
         thread = threading.Thread(
             target=envoyer_email_reponse_contact_async,
-            args=(current_app._get_current_object(), msg.id)
+            args=(current_app._get_current_object(), echange.id)
         )
         thread.daemon = True
         thread.start()
@@ -10253,46 +10301,280 @@ def repondre_message_contact(message_id):
     return redirect(url_for("admin_contacts"))
 
 
-def envoyer_email_reponse_contact_async(app, contact_msg_id):
-    """Envoie la réponse de l'admin au visiteur, via l'API Resend.
-    Best-effort : la réponse reste de toute façon enregistrée en base
-    même si l'envoi échoue (l'admin peut alors relancer manuellement).
-    """
+def sujet_reponse_support(msg):
+    """Objet de nos réponses : « Re: <objet> [#12] ». Le repère [#12] permet de
+    rattacher la réponse du client à la bonne conversation."""
+    objet = (msg.subject or "Votre message à Pubwek").strip()
+    objet = re.sub(r"^\s*((re|tr|fwd?)\s*:\s*)+", "", objet, flags=re.I)
+    objet = re.sub(r"\s*\[#\d+\]\s*$", "", objet)
+    return f"Re: {objet} [#{msg.id}]"
+
+
+def construire_email_reponse_support(echange):
+    """Construit l'email Resend d'une réponse admin (testable sans réseau)."""
+    msg = echange.conversation
+    support = current_app.config.get("SUPPORT_EMAIL") or "support@pubwek.com"
+
+    # Dernier email reçu du client : notre réponse s'affiche dans le même fil
+    # de sa boîte mail (en-têtes In-Reply-To / References).
+    ids = [msg.message_id_email] + [e.message_id_email for e in msg.echanges if e.sens == "client"]
+    ids = [i for i in ids if i]
+
+    donnees = {
+        "from": f"Support Pubwek <{support}>",
+        "to": [msg.email],
+        "reply_to": support,
+        "subject": sujet_reponse_support(msg),
+        "text": (
+            f"Bonjour {msg.name},\n\n"
+            f"{echange.corps}\n\n"
+            f"L'équipe Pubwek\n"
+            f"{support}\n\n"
+            f"Pour nous répondre, répondez simplement à cet email."
+        ),
+    }
+    if ids:
+        donnees["headers"] = {"In-Reply-To": ids[-1], "References": " ".join(ids[-5:])}
+    return donnees
+
+
+def envoyer_email_reponse_contact_async(app, echange_id):
+    """Envoie une réponse admin au client, via l'API Resend.
+    Best-effort : la réponse reste de toute façon enregistrée dans le fil."""
     with app.app_context():
-        contact_msg = db.session.get(ContactMessage, contact_msg_id)
-        if not contact_msg or not contact_msg.admin_reply:
+        echange = db.session.get(ContactEchange, echange_id)
+        if not echange or echange.sens != "admin":
             return
         try:
-            response = requests.post(
-                "https://api.resend.com/emails",
-                headers={
-                    "Authorization": f"Bearer {current_app.config['RESEND_API_KEY']}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "from": "Pubwek <noreply@pubwek.com>",
-                    "to": [contact_msg.email],
-                    "reply_to": "pubwek1@gmail.com",
-                    "subject": f"Re: {contact_msg.subject or 'Votre message à Pubwek'}",
-                    "text": (
-                        f"Bonjour {contact_msg.name},\n\n"
-                        f"{contact_msg.admin_reply}\n\n"
-                        f"L'équipe Pubwek\n\n"
-                        f"---\n"
-                        f"Votre message initial :\n{contact_msg.message}"
-                    ),
-                },
-                timeout=10,
-            )
+            donnees = construire_email_reponse_support(echange)
+            entetes = {
+                "Authorization": f"Bearer {current_app.config['RESEND_API_KEY']}",
+                "Content-Type": "application/json",
+            }
+            response = requests.post("https://api.resend.com/emails", headers=entetes, json=donnees, timeout=10)
+            if response.status_code == 422 and "headers" in donnees:
+                # En-têtes de fil refusés : on envoie quand même la réponse.
+                donnees.pop("headers")
+                response = requests.post("https://api.resend.com/emails", headers=entetes, json=donnees, timeout=10)
             if response.status_code >= 400:
-                logger.error("Échec envoi réponse contact #%d (Resend %s) : %s", contact_msg.id, response.status_code, response.text)
+                logger.error("Échec envoi réponse contact #%d (Resend %s) : %s",
+                             echange.contact_message_id, response.status_code, response.text)
             else:
-                logger.info("Réponse envoyée au message de contact #%d", contact_msg.id)
+                logger.info("Réponse envoyée au message de contact #%d", echange.contact_message_id)
         except Exception as e:
-            logger.error("Échec envoi réponse contact #%d : %s", contact_msg.id, e)
+            logger.error("Échec envoi réponse contact #%d : %s", echange.contact_message_id, e)
 
 
+# ==========================================
+# 🆕 WEBHOOK RESEND : EMAILS REÇUS SUR support@pubwek.com
+#
+# Resend → Domains → Receiving reçoit les emails du domaine et appelle ce
+# webhook (événement email.received). Le webhook ne contient que l'en-tête
+# de l'email : le corps est relu par l'API (GET /emails/receiving/<id>).
+# Chaque email devient un échange « client » dans /admin/contacts.
+# ==========================================
+def verifier_signature_resend(secret, svix_id, svix_timestamp, svix_signature, corps_brut, maintenant=None):
+    """Signature Svix utilisée par Resend : HMAC-SHA256 (clé = partie base64
+    après « whsec_ ») de « <svix-id>.<svix-timestamp>.<corps> », en base64.
+    L'en-tête svix-signature contient une ou plusieurs entrées « v1,<sig> »."""
+    if not (secret and svix_id and svix_timestamp and svix_signature):
+        return False
+    try:
+        horodatage = int(svix_timestamp)
+    except ValueError:
+        return False
+    maintenant = maintenant if maintenant is not None else time.time()
+    if abs(maintenant - horodatage) > 300:  # 5 minutes : bloque les rejeux
+        return False
+    try:
+        cle = base64.b64decode(secret.split("_", 1)[1] if secret.startswith("whsec_") else secret)
+    except Exception:
+        return False
+    signe = f"{svix_id}.{svix_timestamp}.".encode("utf-8") + corps_brut
+    attendu = base64.b64encode(hmac.new(cle, signe, hashlib.sha256).digest()).decode()
+    for entree in svix_signature.split():
+        version, _, sig = entree.partition(",")
+        if version == "v1" and hmac.compare_digest(sig, attendu):
+            return True
+    return False
 
+
+def extraire_adresse_email(valeur):
+    """« Awa K. <awa@x.com> » → ("Awa K.", "awa@x.com")."""
+    if isinstance(valeur, dict):
+        return (valeur.get("name") or "").strip(), (valeur.get("email") or valeur.get("address") or "").strip().lower()
+    valeur = (valeur or "").strip()
+    m = re.match(r'^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$', valeur)
+    if m:
+        return m.group(1).strip(), m.group(2).strip().lower()
+    return "", valeur.lower()
+
+
+def entete_email(entetes, nom):
+    """Valeur d'un en-tête, quel que soit le format renvoyé (dict ou liste)."""
+    if isinstance(entetes, dict):
+        for cle, val in entetes.items():
+            if cle.lower() == nom.lower():
+                return val if isinstance(val, str) else (val[0] if val else "")
+    elif isinstance(entetes, list):
+        for h in entetes:
+            if isinstance(h, dict) and (h.get("name") or "").lower() == nom.lower():
+                return h.get("value") or ""
+    return ""
+
+
+_CITATION_EMAIL = re.compile(
+    r"^\s*(le\s.+|on\s.+|-{2,}\s*(message d'origine|original message|forwarded message).*|de\s*:.+|from\s*:.+)$",
+    re.I,
+)
+
+
+def nettoyer_corps_email(texte, html_brut=""):
+    """Texte lisible de l'email du client, sans la citation de nos messages."""
+    if not texte and html_brut:
+        sans_balises = re.sub(r"(?i)<br\s*/?>|</p>|</div>", "\n", html_brut)
+        texte = html.unescape(bleach.clean(sans_balises, tags=[], strip=True))
+    texte = (texte or "").replace("\r\n", "\n").replace("\r", "\n")
+    lignes = texte.split("\n")
+    gardees = []
+    for i, ligne in enumerate(lignes):
+        suite = ligne + " " + (lignes[i + 1] if i + 1 < len(lignes) else "")
+        if ligne.lstrip().startswith(">"):
+            break
+        if _CITATION_EMAIL.match(ligne) and (
+            re.search(r"(écrit|wrote)\s*:", suite, re.I) or re.match(r"^\s*-{2,}", ligne)
+            or re.match(r"^\s*(de|from)\s*:", ligne, re.I)
+        ):
+            break
+        gardees.append(ligne)
+    propre = "\n".join(gardees).strip()
+    propre = re.sub(r"\n{3,}", "\n\n", propre)
+    if not propre:
+        propre = texte.strip()
+    return bleach.clean(propre)[:20000]
+
+
+def trouver_conversation_support(expediteur, objet):
+    """Conversation à laquelle rattacher un email reçu : repère [#12] dans
+    l'objet (si l'expéditeur est bien le bon), sinon la dernière conversation
+    récente de cette adresse. None = nouvelle conversation."""
+    m = re.search(r"\[#(\d+)\]", objet or "")
+    if m:
+        conv = db.session.get(ContactMessage, int(m.group(1)))
+        if conv and conv.email.strip().lower() == expediteur:
+            return conv
+    limite = datetime.utcnow() - timedelta(days=60)
+    return (ContactMessage.query
+            .filter(func.lower(ContactMessage.email) == expediteur, ContactMessage.created_at >= limite)
+            .order_by(ContactMessage.created_at.desc())
+            .first())
+
+
+def lire_email_recu_resend(email_id):
+    """Contenu complet d'un email reçu (texte, HTML, en-têtes) via l'API Resend."""
+    r = requests.get(
+        f"https://api.resend.com/emails/receiving/{urllib.parse.quote(str(email_id), safe='')}",
+        headers={"Authorization": f"Bearer {current_app.config['RESEND_API_KEY']}"},
+        timeout=10,
+    )
+    r.raise_for_status()
+    return r.json()
+
+
+def enregistrer_email_recu(email_id, meta, contenu):
+    """Range un email reçu dans /admin/contacts. Retourne la conversation, ou
+    None si l'email est ignoré (doublon, envoi automatique, boucle)."""
+    if ContactEchange.query.filter_by(resend_email_id=email_id).first() or \
+            ContactMessage.query.filter_by(resend_email_id=email_id).first():
+        return None  # Resend a renvoyé le même webhook
+
+    entetes = contenu.get("headers") or {}
+    auto = (entete_email(entetes, "Auto-Submitted") or "no").lower()
+    if auto != "no":
+        logger.info("[SUPPORT] Email automatique ignoré (%s).", auto)
+        return None
+
+    nom, expediteur = extraire_adresse_email(contenu.get("from") or meta.get("from"))
+    support = (current_app.config.get("SUPPORT_EMAIL") or "support@pubwek.com").lower()
+    domaine = support.split("@")[-1]
+    if not expediteur or "@" not in expediteur or expediteur.endswith("@" + domaine):
+        return None  # pas d'adresse, ou email de nos propres adresses (boucle)
+
+    objet = bleach.clean((contenu.get("subject") or meta.get("subject") or "").strip())[:200]
+    corps = nettoyer_corps_email(contenu.get("text") or "", contenu.get("html") or "")
+    message_id = (contenu.get("message_id") or meta.get("message_id")
+                  or entete_email(entetes, "Message-ID") or "")[:255] or None
+
+    conv = trouver_conversation_support(expediteur, objet)
+    if conv:
+        db.session.add(ContactEchange(contact_message_id=conv.id, sens="client", corps=corps or "(email vide)",
+                                      resend_email_id=email_id, message_id_email=message_id))
+        if conv.status != "spam":
+            conv.status = "nouveau"
+            conv.archive_le = None
+    else:
+        utilisateur = User.query.filter(func.lower(User.email) == expediteur).first()
+        conv = ContactMessage(
+            name=bleach.clean(nom or expediteur.split("@")[0])[:150],
+            email=expediteur[:120],
+            subject=objet or None,
+            message=corps or "(email vide)",
+            user_id=utilisateur.id if utilisateur else None,
+            origine="email",
+            resend_email_id=email_id,
+            message_id_email=message_id,
+        )
+        db.session.add(conv)
+    db.session.flush()
+
+    if conv.status != "spam":
+        notifier_admins_avec_permission(
+            "gerer_contacts",
+            "Nouvel email au support",
+            f"{conv.name} ({conv.email}) : « {(objet or corps)[:60]} »",
+            category="info",
+            link=url_for("admin_contacts"),
+        )
+    db.session.commit()
+    return conv
+
+
+@app.route("/webhooks/resend-inbound", methods=["POST"])
+@csrf.exempt
+@limiter.exempt
+def webhook_resend_inbound():
+    secret = current_app.config.get("RESEND_WEBHOOK_SECRET") or ""
+    if not secret or not current_app.config.get("RESEND_API_KEY"):
+        logger.error("[SECURITE] Webhook Resend reçu mais RESEND_WEBHOOK_SECRET ou RESEND_API_KEY manquant.")
+        abort(503)
+
+    corps_brut = request.get_data()
+    if not verifier_signature_resend(secret, request.headers.get("svix-id", ""),
+                                     request.headers.get("svix-timestamp", ""),
+                                     request.headers.get("svix-signature", ""), corps_brut):
+        logger.warning("[SECURITE] Webhook Resend rejeté : signature invalide.")
+        abort(401)
+
+    evenement = request.get_json(silent=True) or {}
+    if evenement.get("type") != "email.received":
+        return jsonify({"ok": True}), 200  # autres événements : rien à faire
+
+    meta = evenement.get("data") or {}
+    email_id = str(meta.get("email_id") or meta.get("id") or "")
+    if not email_id:
+        return jsonify({"ok": True}), 200
+
+    try:
+        contenu = lire_email_recu_resend(email_id)
+        conv = enregistrer_email_recu(email_id, meta, contenu)
+        if conv:
+            logger.info("[SUPPORT] Email %s rangé dans la conversation #%d.", email_id, conv.id)
+    except Exception as e:
+        db.session.rollback()
+        logger.error("Erreur traitement email reçu %s : %s", email_id, e)
+        return jsonify({"ok": False}), 500  # Resend réessaiera
+
+    return jsonify({"ok": True}), 200
 
 
 

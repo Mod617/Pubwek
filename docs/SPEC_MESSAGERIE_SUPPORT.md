@@ -1,83 +1,72 @@
-# Spécification — Messagerie support professionnelle (support@pubwek.com)
+# Messagerie support (support@pubwek.com) — implémentée
 
-Destinataire : le développeur de Pubwek.
-But : écrire aux utilisateurs **et recevoir leurs réponses** depuis Pubwek, avec une adresse `@pubwek.com`, sans passer par Gmail.
+**Statut :** codée et testée. Il reste à faire les réglages Resend et serveur (section 3).
 
-## 1. Ce qui existe déjà (vérifié dans `main.py` et `models.py` sur `main`)
+## 1. Le problème de départ
 
-- Le formulaire `/contact` enregistre chaque message dans `ContactMessage` et prévient les admins. Il envoie aussi une copie à `pubwek1@gmail.com`.
-- Dans `/admin/contacts`, l'admin peut déjà répondre. La réponse part par Resend : les lignes « Re: … » visibles dans le tableau de bord Resend viennent de là.
-
-## 2. Ce qui ne va pas
-
-| # | Problème | Où |
+| # | Avant | Maintenant |
 |---|---|---|
-| 1 | La réponse part de `noreply@pubwek.com` : l'adresse dit au client « ne réponds pas ». | `envoyer_email_reponse_contact_async` |
-| 2 | `reply_to` vaut `pubwek1@gmail.com` : quand le client répond, son email arrive dans Gmail, et la suite de la conversation se fait dans Gmail. | idem |
-| 3 | Une seule réponse possible par message : dès que le statut passe à `traite`, Pubwek refuse d'en envoyer une autre. Impossible de tenir une vraie conversation. | `repondre_message_contact` |
-| 4 | Un email envoyé directement à une adresse `@pubwek.com` n'arrive nulle part dans Pubwek. | rien n'existe |
-| 5 | Le site affiche `pubwek1@gmail.com` comme contact officiel. | `contact.html`, `cgu.html`, `confidentialite.html`, `_blocs/legal.html`, `base_v2.html` |
-| 6 | L'admin répond aussi aux spams du formulaire (ex. « Read the news and vector toward $50,000,000 », renvoyé en erreur par Resend). | `/admin/contacts` |
+| 1 | Les réponses partaient de `noreply@pubwek.com`. | Elles partent de « Support Pubwek <support@pubwek.com> ». |
+| 2 | Quand le client répondait, son email arrivait dans `pubwek1@gmail.com`. | Sa réponse revient dans Pubwek, dans le même fil, et les admins reçoivent une notification. |
+| 3 | Une seule réponse possible par message. | Autant de réponses que nécessaire. |
+| 4 | Un email écrit directement à une adresse `@pubwek.com` n'arrivait nulle part. | Il ouvre une nouvelle conversation dans `/admin/contacts`. |
+| 5 | Le site affichait l'adresse Gmail. | Le site affiche `SUPPORT_EMAIL` (`support@pubwek.com` par défaut). |
+| 6 | Les spams arrivaient tels quels. | Le formulaire a un piège à robots, et l'admin a un bouton « Spam ». |
 
-## 3. Solution
+## 2. Ce qui a changé dans le code
 
-### Étape A — Réglages Resend (à faire par le propriétaire, sans code)
+- **`models.py`**
+  - Nouveau modèle `ContactEchange` : un message d'un fil de conversation, de sens `client` ou `admin`.
+  - Nouvelles colonnes sur `ContactMessage` : `origine`, `resend_email_id`, `message_id_email`.
+  - Les colonnes sont ajoutées au démarrage, comme les autres migrations légères. La table `contact_echanges` est créée par `db.create_all()`.
+- **`config.py`** : nouvelles variables `SUPPORT_EMAIL` et `RESEND_WEBHOOK_SECRET`.
+- **`main.py`**
+  - `repondre_message_contact` : accepte plusieurs réponses. Chaque réponse devient un `ContactEchange`.
+  - `construire_email_reponse_support` :
+    - expéditeur `support@` et `reply_to` sur la même adresse ;
+    - objet `Re: <objet> [#id]` ;
+    - en-têtes `In-Reply-To` et `References` pour que la réponse reste dans le fil chez le client.
+  - Nouvelle route `POST /webhooks/resend-inbound` :
+    - vérifie la signature Svix (`svix-id`, `svix-timestamp`, `svix-signature`) et refuse tout webhook de plus de 5 minutes ;
+    - relit le contenu de l'email par `GET /emails/receiving/<id>` ;
+    - rattache l'email à sa conversation grâce au repère `[#id]`, seulement si l'expéditeur est le bon. Sinon, elle prend la dernière conversation de la même adresse dans les 60 jours. Sinon, elle crée une nouvelle conversation ;
+    - coupe la citation des emails précédents ;
+    - ignore les doublons, les réponses automatiques (`Auto-Submitted`) et les emails venant du domaine Pubwek lui-même.
+  - Nouvelle action admin « spam » : la conversation est archivée, et les emails suivants du même fil restent archivés sans notifier les admins.
+  - Formulaire `/contact` : un champ invisible `site_web` sert de piège à robots.
+- **`templates/admin_contacts.html`** : chaque message s'affiche en fil de conversation (client à gauche, Pubwek à droite), avec un bouton « Spam ».
+- **Pages contact, CGU, confidentialité, mentions légales et `base_v2`** : l'adresse affichée vient maintenant de `{{ config.SUPPORT_EMAIL }}`.
+- **`static/css/pubwek.css`** : recompilé (`npm run build:css`).
+- **`test_messagerie_support.py`** : 25 vérifications.
 
-1. Dans le tableau de bord Resend, ouvrir **Domains → pubwek.com**, puis activer **Receiving**. Ajouter chez l'hébergeur DNS l'enregistrement **MX** indiqué par Resend.
-   - Si `pubwek.com` a déjà une boîte mail (MX existant), ne pas l'écraser : utiliser un sous-domaine, par exemple `support.pubwek.com`.
-2. Dans **Webhooks**, créer un webhook vers `https://pubwek.com/webhooks/resend-inbound` avec l'événement `email.received`. Copier le **signing secret**.
-3. Sur le serveur, ajouter la variable d'environnement `RESEND_WEBHOOK_SECRET` avec ce secret.
+## 3. Mise en service (dans cet ordre)
 
-### Étape B — Envoi depuis la bonne adresse (petit changement)
+1. **Resend → Domains → pubwek.com** : activer **Receiving**, puis ajouter chez l'hébergeur DNS l'enregistrement **MX** indiqué par Resend. S'il existe déjà un MX sur `pubwek.com`, utiliser un sous-domaine et changer `SUPPORT_EMAIL` en conséquence.
+2. **Resend → Webhooks** : ajouter `https://pubwek.com/webhooks/resend-inbound` avec l'événement `email.received`, puis copier le **signing secret** (`whsec_…`).
+3. **Railway → Variables** :
+   - ajouter `RESEND_WEBHOOK_SECRET` avec ce secret ;
+   - ajouter `SUPPORT_EMAIL`, mais seulement si l'adresse n'est pas `support@pubwek.com`.
+4. **Déployer.**
+5. **Tester :**
+   - envoyer un email depuis un téléphone à `support@pubwek.com` : il doit apparaître dans `/admin/contacts` ;
+   - y répondre depuis Pubwek, puis répondre à cette réponse depuis le téléphone : la réponse doit revenir dans le même fil.
 
-- Ajouter dans la configuration `SUPPORT_EMAIL = "support@pubwek.com"`.
-- Dans `envoyer_email_reponse_contact_async` :
-  - `from` : `"Support Pubwek <support@pubwek.com>"`.
-  - `reply_to` : `support@pubwek.com`.
-  - Ajouter les en-têtes `In-Reply-To` et `References` avec le `Message-ID` du dernier email reçu du client. Le client voit alors une seule conversation dans sa boîte mail.
-- Garder `noreply@` uniquement pour les emails automatiques, comme la réinitialisation de mot de passe.
+Tant que l'étape 1 n'est pas faite, les réponses partent bien de `support@pubwek.com`, mais les réponses des clients ne peuvent pas encore revenir. Il faut donc faire l'étape 1 avant de déployer, ou juste après.
 
-### Étape C — Recevoir les réponses dans Pubwek
+## 4. Lancer les tests
 
-1. **Nouveau modèle `ContactEchange`.** C'est un message dans une conversation :
-   - `id` ;
-   - `contact_message_id` (FK vers `ContactMessage`) ;
-   - `sens` : `client` ou `admin` ;
-   - `corps` ;
-   - `message_id_email` (en-tête Message-ID) ;
-   - `admin_id` (nullable) ;
-   - `created_at`.
+Lancer depuis un dossier jetable, hors du projet :
 
-   Le premier message du formulaire et la première réponse admin existants sont repris comme les deux premiers échanges.
-2. **Nouvelle route `POST /webhooks/resend-inbound`**, sans CSRF et avec un rate-limit, comme `/webhooks/fedapay` :
-   - Vérifier la signature Svix (en-têtes `svix-id`, `svix-timestamp`, `svix-signature`) avec `RESEND_WEBHOOK_SECRET`. Refuser si elle est invalide ou trop ancienne (plus de 5 minutes).
-   - Le webhook ne contient que des métadonnées. Récupérer le contenu avec `GET https://api.resend.com/emails/receiving/{email_id}` : texte, HTML et en-têtes.
-   - Retrouver la conversation, dans cet ordre :
-     1. `In-Reply-To` / `References` comparé aux `message_id_email` connus ;
-     2. sinon, le dernier `ContactMessage` non archivé du même expéditeur ;
-     3. sinon, créer un nouveau `ContactMessage`. Un email écrit directement à `support@` devient ainsi un nouveau message.
-   - Nettoyer le corps : garder le texte brut, couper la citation de l'email précédent (lignes `>` et bloc « Le … a écrit : »), puis passer par `bleach.clean`.
-   - Remettre la conversation au statut `nouveau` et prévenir les admins avec `notifier_admins_avec_permission("gerer_contacts", …)`, comme pour le formulaire.
-   - Rendre la route idempotente : ignorer un `email_id` déjà traité.
-3. **Modifier `repondre_message_contact`.** Autoriser plusieurs réponses : supprimer le blocage `status == "traite"`. Chaque réponse crée un `ContactEchange` de sens `admin`.
-4. **Modifier `/admin/contacts`.** Afficher chaque conversation sous forme de fil : bulles client à gauche, admin à droite, avec la date. Ajouter le champ « Répondre » en bas du fil.
+    ENV=development SECRET_KEY=x DATABASE_URL=sqlite:///t.db ADMIN_EMAIL=admin@pubwek-test.com \
+    ADMIN_PASSWORD='TestAdmin123!' PYTHONPATH=/chemin/vers/Pubwek python3 /chemin/vers/Pubwek/test_messagerie_support.py
 
-### Étape D — Finitions
-
-- Remplacer `pubwek1@gmail.com` par `support@pubwek.com` dans les pages listées au problème 5.
-- La notification interne envoyée à Gmail devient facultative. Si on la garde, l'envoyer avec `reply_to: support@pubwek.com` pour que toute réponse revienne dans Pubwek.
-- Ajouter un bouton « Spam » dans `/admin/contacts` qui archive le message sans y répondre. Ajouter un champ caché anti-robot (honeypot) dans `contact.html`.
-
-## 4. Tests à faire
-
-1. Envoyer un message par le formulaire, y répondre depuis l'admin. L'email doit arriver de `support@pubwek.com`.
-2. Répondre à cet email depuis Gmail. La réponse doit apparaître dans le même fil de `/admin/contacts` en moins d'une minute, et les admins doivent recevoir une notification.
-3. Envoyer un email directement à `support@pubwek.com`. Un nouveau message doit apparaître dans `/admin/contacts`.
-4. Envoyer un faux webhook sans signature : la route doit répondre 401.
-5. Rejouer le même webhook : aucun doublon ne doit être créé.
+Résultat obtenu :
+- `test_messagerie_support.py` : 25/25 ;
+- non-régression : `test_correctifs_audit.py` 46/46, `test_e2e_flux.py` 22/22, `test_classement.py` 136/136.
 
 ## Références Resend
 
-- Événement `email.received` : https://resend.com/docs/webhooks/emails/received
-- Récupérer un email reçu : https://resend.com/docs/api-reference/emails/retrieve-received-email
-- Créer un webhook de réception : https://resend.com/docs/dashboard/receiving/create-receiving-webhook
+- https://resend.com/docs/webhooks/emails/received
+- https://resend.com/docs/api-reference/emails/retrieve-received-email
+- https://resend.com/docs/dashboard/receiving/create-receiving-webhook
+- https://resend.com/docs/dashboard/webhooks/verify-webhooks-requests

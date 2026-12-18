@@ -22,6 +22,11 @@
     <div class="md:col-span-3 pw-card">
       <form method="POST" action="{{ url_for('contact') }}" novalidate class="space-y-space-md">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {# Piège à robots : invisible pour un humain, rempli par les robots de spam #}
+        <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden">
+          <label for="site_web">Ne pas remplir</label>
+          <input type="text" id="site_web" name="site_web" tabindex="-1" autocomplete="off">
+        </div>
 
         <div>
           <label for="name" class="pw-label">Nom complet <span class="text-error">*</span></label>
@@ -61,7 +66,7 @@
           <span class="material-symbols-outlined text-[22px] text-brand-bright shrink-0">mail</span>
           <div class="font-body-sm text-body-sm">
             <div class="text-white/70">Email</div>
-            <a class="font-semibold text-white hover:underline" href="mailto:pubwek1@gmail.com">pubwek1@gmail.com</a>
+            <a class="font-semibold text-white hover:underline" href="mailto:{{ config.SUPPORT_EMAIL }}">{{ config.SUPPORT_EMAIL }}</a>
           </div>
         </div>
 

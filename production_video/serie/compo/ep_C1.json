@@ -1,5 +1,5 @@
 {
- "series": "Vrai ou faux ?",
+ "series": "Vrai ou faux&nbsp;?",
  "total": 3,
  "color": "#A78BFA",
  "ep": 1,
@@ -16,7 +16,7 @@
    "reasons": [
     {
      "icon": "check",
-     "html": "Inscription gratuite : on ne te demande jamais d'argent",
+     "html": "Inscription gratuite&nbsp;: on ne te demande jamais d'argent",
      "top": 900,
      "at": 3.8
     },
@@ -39,12 +39,12 @@
    "t0": 9.8,
    "t1": 15.8,
    "bg": "dark",
-   "title": "La preuve : <span class=\"hl\">on refuse</span> les pubs douteuses",
+   "title": "La preuve&nbsp;: <span class=\"hl\">on refuse</span> les pubs douteuses",
    "titleSize": 64,
    "cards": [
     {
      "icon": "cross",
-     "html": "Trading, forex, crypto, « placements miracles » : refusés",
+     "html": "Trading, forex, crypto, «&nbsp;placements miracles&nbsp;»&nbsp;: refusés",
      "size": 44,
      "sub": "Pour protéger nos partageurs et leurs contacts",
      "top": 470,
@@ -64,7 +64,7 @@
    "t0": 15.8,
    "t1": 21.6,
    "kicker": "ÉPISODE 2 : VRAI OU FAUX ?",
-   "next": "« Il faut beaucoup de contacts pour gagner. »",
+   "next": "«&nbsp;Il faut beaucoup de contacts pour gagner.&nbsp;»",
    "nextAt": 0.35,
    "logoAt": 1.3,
    "urlAt": 1.6,

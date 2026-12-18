@@ -22,6 +22,10 @@ VO = {
             starts=[0, 4.1, 11.4, 15.2, 19.4], end=24.6,
             patch=lambda sc: (sc[1]['chips'][0].update(at=2.1), sc[1]['chips'][1].update(at=3.2),
                               sc[1]['shots'][1].update(at=4.0, ringAt=4.3), sc[1]['ex'].update(at=4.0))),
+ 'A5': dict(suite=5.2, starts=[0, 5.1, 14.6, 19.9], end=26.3,
+            patch=lambda sc: (sc[0]['lines'][0].update(at=.9), sc[0]['stamp'].update(at=3.45),
+                              [c.update(at=a) for c, a in zip(sc[1]['cards'], [1.0, 3.3, 6.0])],
+                              [c.update(at=a) for c, a in zip(sc[2]['items'], [2.3, 3.2, 4.1])])),
 }
 
 def vo_filter(k):

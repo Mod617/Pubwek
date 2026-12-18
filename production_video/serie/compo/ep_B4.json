@@ -1,5 +1,5 @@
 {
- "series": "Commerçant, où sont tes clients ?",
+ "series": "Commerçant, où sont tes clients&nbsp;?",
  "total": 4,
  "color": "#38BDF8",
  "ep": 4,
@@ -15,7 +15,7 @@
    "wordAt": 0,
    "lines": [
     {
-     "html": "Un client clique sur ta pub… <span class=\"hl\">et ensuite ?</span>",
+     "html": "Un client clique sur ta pub… <span class=\"hl\">et ensuite&nbsp;?</span>",
      "at": 1.0
     }
    ]
@@ -37,9 +37,9 @@
    "title": "Il t'écrit <span class=\"bl\">sur ton WhatsApp</span>",
    "titleSize": 72,
    "contact": "+229 01 97 •• •• ••",
-   "msg": "Bonjour,<br>Je vous contacte suite à votre publicité vue sur Pubwek.<br><br>Campagne : n°5<br>Produit / service : Pâtisserie Doux Matin<br><b>Partageur : Koffi229</b><br><br>Je suis intéressé(e), pouvez-vous me donner plus d'informations ?",
+   "msg": "Bonjour,<br>Je vous contacte suite à votre publicité vue sur Pubwek.<br><br>Campagne&nbsp;: n°5<br>Produit / service&nbsp;: Pâtisserie Doux Matin<br><b>Partageur&nbsp;: Koffi229</b><br><br>Je suis intéressé(e), pouvez-vous me donner plus d'informations&nbsp;?",
    "mAt": 0.8,
-   "reply": "Bonjour ! Oui bien sûr, pour quelle date ?",
+   "reply": "Bonjour&nbsp;! Oui bien sûr, pour quelle date&nbsp;?",
    "rAt": 2.8,
    "lbl": {
     "html": "Avec le nom du partageur",

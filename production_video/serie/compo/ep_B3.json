@@ -1,5 +1,5 @@
 {
- "series": "Commerçant, où sont tes clients ?",
+ "series": "Commerçant, où sont tes clients&nbsp;?",
  "total": 4,
  "color": "#38BDF8",
  "ep": 3,
@@ -15,7 +15,7 @@
    "wordAt": 0,
    "lines": [
     {
-     "html": "Lancer ta pub sur Pubwek ? <span class=\"hl\">Suis le guide.</span>",
+     "html": "Lancer ta pub sur Pubwek&nbsp;? <span class=\"hl\">Suis le guide.</span>",
      "at": 1.0
     }
    ]
@@ -274,7 +274,7 @@
    "t0": 22.8,
    "t1": 28.0,
    "kicker": "ÉPISODE SUIVANT →",
-   "next": "La preuve : <span class=\"hl\">le message que tu reçois.</span>",
+   "next": "La preuve&nbsp;: <span class=\"hl\">le message que tu reçois.</span>",
    "nextAt": 0.35,
    "logoAt": 1.3,
    "urlAt": 1.6,

@@ -1,5 +1,5 @@
 {
- "series": "Vrai ou faux ?",
+ "series": "Vrai ou faux&nbsp;?",
  "total": 3,
  "color": "#A78BFA",
  "ep": 3,
@@ -16,19 +16,19 @@
    "reasons": [
     {
      "icon": "cross",
-     "html": "Tes propres clics : 0 F",
+     "html": "Tes propres clics&nbsp;: 0&nbsp;F",
      "top": 900,
      "at": 3.8
     },
     {
      "icon": "cross",
-     "html": "Le même contact qui clique 10 fois : payé une seule fois",
+     "html": "Le même contact qui clique 10 fois&nbsp;: payé une seule fois",
      "top": 1080,
      "at": 5.2
     },
     {
      "icon": "shield",
-     "html": "Tricheur signalé : clics annulés, écarté de la campagne",
+     "html": "Tricheur signalé&nbsp;: clics annulés, écarté de la campagne",
      "top": 1260,
      "at": 6.6
     }
@@ -39,7 +39,7 @@
    "t0": 10.6,
    "t1": 15.8,
    "bg": "dark",
-   "title": "Résultat :",
+   "title": "Résultat&nbsp;:",
    "titleSize": 80,
    "cards": [
     {
@@ -63,7 +63,7 @@
    "t0": 15.8,
    "t1": 22.0,
    "kicker": "À TOI DE JOUER",
-   "next": "Pubwek : <span class=\"hl\">honnête</span>, par principe.",
+   "next": "Pubwek&nbsp;: <span class=\"hl\">honnête</span>, par principe.",
    "nextAt": 0.35,
    "logoAt": 1.3,
    "urlAt": 1.6,

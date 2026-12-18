@@ -117,7 +117,7 @@
    "type": "phone",
    "t0": 14.8,
    "t1": 20.2,
-   "title": "Pour participer : <span class=\"hl\">« Je participe »</span>",
+   "title": "Pour participer&nbsp;: <span class=\"hl\">«&nbsp;Je&nbsp;participe&nbsp;»</span>",
    "titleSize": 66,
    "top": 600,
    "shots": [
@@ -192,7 +192,7 @@
    "t0": 20.2,
    "t1": 25.4,
    "kicker": "ÉPISODE SUIVANT →",
-   "next": "Dernier épisode : <span class=\"hl\">le piège à éviter.</span>",
+   "next": "Dernier épisode&nbsp;: <span class=\"hl\">le piège à éviter.</span>",
    "nextAt": 0.35,
    "logoAt": 1.3,
    "urlAt": 1.6,

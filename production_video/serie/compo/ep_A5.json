@@ -16,7 +16,7 @@
    "wordOut": 1.0,
    "lines": [
     {
-     "html": "Quelqu'un te demande <span class=\"hl\">de l’argent</span> pour « gagner » sur internet ?",
+     "html": "Quelqu'un te demande <span class=\"hl\">de l’argent</span> pour «&nbsp;gagner&nbsp;» sur internet&nbsp;?",
      "at": 1.1
     }
    ],
@@ -32,7 +32,7 @@
    "t0": 5.4,
    "t1": 12.8,
    "bg": "dark",
-   "title": "Sur Pubwek :",
+   "title": "Sur Pubwek&nbsp;:",
    "titleSize": 80,
    "cards": [
     {
@@ -51,7 +51,7 @@
     },
     {
      "icon": "cross",
-     "html": "Faux clics = 0 F",
+     "html": "Faux clics = 0&nbsp;F",
      "sub": "Seuls les vrais clics comptent",
      "top": 1000,
      "at": 3.4

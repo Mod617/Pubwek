@@ -14,7 +14,7 @@
    "wordAt": 0,
    "lines": [
     {
-     "html": "Gagner avec ton statut ? <span class=\"hl\">Voici comment.</span>",
+     "html": "Gagner avec ton statut&nbsp;? <span class=\"hl\">Voici comment.</span>",
      "at": 1.0
     }
    ]
@@ -124,7 +124,7 @@
    "type": "phone",
    "t0": 17.6,
    "t1": 22.6,
-   "title": "Tu encaisses <span class=\"hl\">dès 500 F</span>",
+   "title": "Tu encaisses <span class=\"hl\">dès 500&nbsp;F</span>",
    "titleSize": 74,
    "top": 640,
    "chips": [
@@ -182,7 +182,7 @@
    "t0": 22.6,
    "t1": 27.8,
    "kicker": "ÉPISODE SUIVANT →",
-   "next": "Le <span class=\"hl\">classement du mois</span> : sois parmi les meilleurs.",
+   "next": "Le <span class=\"hl\">classement du mois</span>&nbsp;: sois parmi les meilleurs.",
    "nextAt": 0.35,
    "logoAt": 1.3,
    "urlAt": 1.6,

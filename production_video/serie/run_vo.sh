@@ -26,4 +26,4 @@ HE=$(python3 -c "print(round($HOOK+0.15,2))")
 ffmpeg -v error -y -i mixv_$K.wav -af "volume=volume='if(lt(t,$HE),1.45,1)':eval=frame,alimiter=limit=0.95" mix_${K}_vo.wav
 node "$P/render.js" "$S/compo/ep_${K}_vo.html" tl_${K}_vo.json video_${K}_vo.mp4
 bash "$P/master.sh" video_${K}_vo.mp4 mix_${K}_vo.wav pubwek_serie_${K}_voix
-rm -f *.norm.wav
+rm -f pubwek_serie_${K}_voix.norm.wav

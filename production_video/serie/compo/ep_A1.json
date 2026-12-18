@@ -15,7 +15,7 @@
    "wordOut": 1.0,
    "lines": [
     {
-     "html": "Tu publies des <span class=\"bl\">statuts</span> tous les jours ?",
+     "html": "Tu publies des <span class=\"bl\">statuts</span> tous les jours&nbsp;?",
      "at": 1.1,
      "out": 4.0
     },
@@ -66,7 +66,7 @@
    "t0": 18.6,
    "t1": 24.0,
    "kicker": "ÉPISODE SUIVANT →",
-   "next": "Combien tu peux gagner ? <span class=\"hl\">Les vrais chiffres.</span>",
+   "next": "Combien tu peux gagner&nbsp;? <span class=\"hl\">Les vrais chiffres.</span>",
    "nextAt": 0.35,
    "logoAt": 1.3,
    "urlAt": 1.6,

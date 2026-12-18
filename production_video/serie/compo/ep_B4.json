@@ -1,0 +1,321 @@
+{
+ "series": "Commerçant, où sont tes clients ?",
+ "total": 4,
+ "color": "#38BDF8",
+ "ep": 4,
+ "scenes": [
+  {
+   "type": "punch",
+   "t0": 0,
+   "t1": 4.2,
+   "bg": "dark",
+   "word": "LA PREUVE",
+   "wordSize": 170,
+   "wordColor": "#38BDF8",
+   "wordAt": 0,
+   "lines": [
+    {
+     "html": "Un client clique sur ta pub… <span class=\"hl\">et ensuite ?</span>",
+     "at": 1.0
+    }
+   ]
+  },
+  {
+   "type": "status",
+   "t0": 4.2,
+   "t1": 8.6,
+   "title": "Ta pub tourne sur le statut<br>d'un partageur de ta ville",
+   "titleSize": 60,
+   "who": "K",
+   "whoName": "Koffi",
+   "tapAt": 1.8
+  },
+  {
+   "type": "chat",
+   "t0": 8.6,
+   "t1": 14.8,
+   "title": "Il t'écrit <span class=\"bl\">sur ton WhatsApp</span>",
+   "titleSize": 72,
+   "contact": "+229 01 97 •• •• ••",
+   "msg": "Bonjour,<br>Je vous contacte suite à votre publicité vue sur Pubwek.<br><br>Campagne : n°5<br>Produit / service : Pâtisserie Doux Matin<br><b>Partageur : Koffi229</b><br><br>Je suis intéressé(e), pouvez-vous me donner plus d'informations ?",
+   "mAt": 0.8,
+   "reply": "Bonjour ! Oui bien sûr, pour quelle date ?",
+   "rAt": 2.8,
+   "lbl": {
+    "html": "Avec le nom du partageur",
+    "at": 1.6,
+    "top": 1380
+   }
+  },
+  {
+   "type": "phone",
+   "t0": 14.8,
+   "t1": 20.4,
+   "title": "Tu sais <span class=\"hl\">qui t’a amené</span> chaque client",
+   "titleSize": 66,
+   "top": 600,
+   "shots": [
+    {
+     "img": "a_stats2.png",
+     "rings": [
+      {
+       "at": 0.6,
+       "box": [
+        28,
+        156,
+        362,
+        378
+       ]
+      },
+      {
+       "at": 2.0,
+       "box": [
+        240,
+        302,
+        350,
+        336
+       ]
+      }
+     ]
+    }
+   ],
+   "box": {
+    "html": "Faux clics : 0 F facturé",
+    "at": 2.4,
+    "bg": "#FEE2E2",
+    "size": 52,
+    "top": 1290
+   }
+  },
+  {
+   "type": "cta",
+   "t0": 20.4,
+   "t1": 26.8,
+   "kicker": "À TOI DE JOUER",
+   "next": "Tes futurs clients sont <span class=\"hl\">déjà sur WhatsApp.</span>",
+   "nextAt": 0.35,
+   "logoAt": 1.3,
+   "urlAt": 1.6,
+   "typeAt": 1.8,
+   "follow": "Inscription gratuite · pubwek.com",
+   "followAt": 3.8,
+   "btn": {
+    "html": "Lance ta campagne",
+    "at": 2.6
+   },
+   "tapAt": 3.5
+  }
+ ],
+ "cues": [
+  [
+   "impact",
+   0,
+   0.9,
+   0
+  ],
+  [
+   "clap",
+   0,
+   0.7,
+   0
+  ],
+  [
+   "pop",
+   1.0,
+   0.4,
+   0
+  ],
+  [
+   "whoosh",
+   4.15,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   4.35,
+   0.45,
+   0
+  ],
+  [
+   "click",
+   6.0,
+   0.9,
+   0
+  ],
+  [
+   "whoosh",
+   8.55,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   8.75,
+   0.45,
+   0
+  ],
+  [
+   "ding",
+   9.4,
+   0.6,
+   0
+  ],
+  [
+   "pop",
+   11.4,
+   0.45,
+   0
+  ],
+  [
+   "pop",
+   10.2,
+   0.4,
+   0
+  ],
+  [
+   "whoosh",
+   14.75,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   14.95,
+   0.45,
+   0
+  ],
+  [
+   "pop",
+   15.4,
+   0.25,
+   0
+  ],
+  [
+   "pop",
+   16.8,
+   0.25,
+   0
+  ],
+  [
+   "impact",
+   17.2,
+   0.3,
+   0
+  ],
+  [
+   "success",
+   17.2,
+   0.5,
+   0
+  ],
+  [
+   "whoosh",
+   20.35,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   20.5,
+   0.45,
+   0
+  ],
+  [
+   "whoosh",
+   20.75,
+   0.25,
+   0
+  ],
+  [
+   "impact",
+   21.7,
+   0.4,
+   0
+  ],
+  [
+   "type",
+   22.2,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.28,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.36,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.44,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.52,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.6,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.68,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.76,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.84,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.92,
+   0.6,
+   0
+  ],
+  [
+   "success",
+   23.0,
+   0.5,
+   0
+  ],
+  [
+   "click",
+   23.9,
+   0.9,
+   0
+  ],
+  [
+   "success",
+   24.0,
+   0.5,
+   0
+  ],
+  [
+   "pop",
+   24.2,
+   0.35,
+   0
+  ]
+ ]
+}

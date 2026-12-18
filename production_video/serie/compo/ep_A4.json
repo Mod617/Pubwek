@@ -1,0 +1,434 @@
+{
+ "series": "Ton statut vaut de l'argent",
+ "total": 5,
+ "color": "#FBBF24",
+ "ep": 4,
+ "scenes": [
+  {
+   "type": "punch",
+   "t0": 0,
+   "t1": 4.2,
+   "bg": "gold",
+   "word": "TOP 10",
+   "wordSize": 210,
+   "wordAt": 0,
+   "lines": [
+    {
+     "html": "Chaque mois, les meilleurs partageurs <span class=\"hl\">sont récompensés</span>.",
+     "at": 1.0
+    }
+   ]
+  },
+  {
+   "type": "phone",
+   "t0": 4.2,
+   "t1": 10.0,
+   "title": "Une saison <span class=\"hl\">chaque mois</span>",
+   "titleSize": 74,
+   "bg": "gold",
+   "top": 640,
+   "ex": {
+    "at": 2.6
+   },
+   "chips": [
+    {
+     "html": "Par département",
+     "at": 0.8,
+     "size": 30
+    },
+    {
+     "html": "Récompenses chaque mois",
+     "at": 1.1,
+     "bg": "#FBBF24",
+     "size": 30
+    }
+   ],
+   "chipsTop": 420,
+   "chipsJustify": "center",
+   "shots": [
+    {
+     "img": "c2_cl_saison.png",
+     "ring": [
+      40,
+      205,
+      350,
+      315
+     ],
+     "z": 1.2,
+     "ringAt": 0.9
+    },
+    {
+     "img": "c2_cl_top.png",
+     "at": 2.6,
+     "ring": [
+      30,
+      40,
+      362,
+      270
+     ],
+     "ringAt": 2.9
+    }
+   ]
+  },
+  {
+   "type": "phone",
+   "t0": 10.0,
+   "t1": 14.8,
+   "title": "Ta place, <span class=\"hl\">en direct</span>",
+   "titleSize": 74,
+   "top": 600,
+   "shots": [
+    {
+     "img": "c3_rank.png",
+     "z": 1.15,
+     "rings": [
+      {
+       "at": 0.6,
+       "box": [
+        45,
+        176,
+        345,
+        256
+       ]
+      },
+      {
+       "at": 1.8,
+       "box": [
+        45,
+        266,
+        345,
+        334
+       ]
+      }
+     ]
+    }
+   ],
+   "box": {
+    "kicker": "OBJECTIF",
+    "kc": "#0F172A",
+    "html": "Encore 24 clics → Top 10",
+    "at": 2.2,
+    "bg": "#FBBF24",
+    "size": 54,
+    "top": 1290
+   }
+  },
+  {
+   "type": "phone",
+   "t0": 14.8,
+   "t1": 20.2,
+   "title": "Pour participer : <span class=\"hl\">« Je participe »</span>",
+   "titleSize": 66,
+   "top": 600,
+   "shots": [
+    {
+     "img": "c3_rank.png",
+     "ring": [
+      45,
+      346,
+      195,
+      392
+     ],
+     "z": 1.1,
+     "ringAt": 0.3
+    },
+    {
+     "img": "c3_join.png",
+     "at": 1.3,
+     "ring": [
+      32,
+      308,
+      358,
+      353
+     ]
+    },
+    {
+     "img": "c3_join2.png",
+     "at": 2.1,
+     "ring": [
+      32,
+      600,
+      358,
+      637
+     ]
+    },
+    {
+     "img": "c3_joined.png",
+     "at": 3.0,
+     "ring": [
+      45,
+      126,
+      345,
+      175
+     ],
+     "z": 1.1
+    }
+   ],
+   "taps": [
+    {
+     "at": 0.9,
+     "x": 120,
+     "y": 369
+    },
+    {
+     "at": 1.6,
+     "x": 195,
+     "y": 330
+    },
+    {
+     "at": 2.7,
+     "x": 195,
+     "y": 618
+    }
+   ],
+   "toast": {
+    "text": "Tu participes au classement ✓",
+    "at": 3.2,
+    "top": 1390
+   }
+  },
+  {
+   "type": "cta",
+   "t0": 20.2,
+   "t1": 25.4,
+   "kicker": "ÉPISODE SUIVANT →",
+   "next": "Dernier épisode : <span class=\"hl\">le piège à éviter.</span>",
+   "nextAt": 0.35,
+   "logoAt": 1.3,
+   "urlAt": 1.6,
+   "typeAt": 1.8,
+   "follow": "Abonne-toi pour ne pas rater la suite",
+   "followAt": 3.0
+  }
+ ],
+ "cues": [
+  [
+   "impact",
+   0,
+   0.9,
+   0
+  ],
+  [
+   "clap",
+   0,
+   0.7,
+   0
+  ],
+  [
+   "pop",
+   1.0,
+   0.4,
+   0
+  ],
+  [
+   "whoosh",
+   4.15,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   4.35,
+   0.45,
+   0
+  ],
+  [
+   "pop",
+   5.0,
+   0.4,
+   0
+  ],
+  [
+   "pop",
+   5.3,
+   0.4,
+   0
+  ],
+  [
+   "whoosh",
+   6.8,
+   0.22,
+   0
+  ],
+  [
+   "whoosh",
+   9.95,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   10.15,
+   0.45,
+   0
+  ],
+  [
+   "pop",
+   10.6,
+   0.25,
+   0
+  ],
+  [
+   "pop",
+   11.8,
+   0.25,
+   0
+  ],
+  [
+   "impact",
+   12.2,
+   0.3,
+   0
+  ],
+  [
+   "success",
+   12.2,
+   0.5,
+   0
+  ],
+  [
+   "whoosh",
+   14.75,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   14.95,
+   0.45,
+   0
+  ],
+  [
+   "whoosh",
+   16.1,
+   0.22,
+   0
+  ],
+  [
+   "whoosh",
+   16.9,
+   0.22,
+   0
+  ],
+  [
+   "whoosh",
+   17.8,
+   0.22,
+   0
+  ],
+  [
+   "click",
+   15.7,
+   0.9,
+   0
+  ],
+  [
+   "click",
+   16.4,
+   0.9,
+   0
+  ],
+  [
+   "click",
+   17.5,
+   0.9,
+   0
+  ],
+  [
+   "success",
+   18.0,
+   0.5,
+   0
+  ],
+  [
+   "whoosh",
+   20.15,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   20.3,
+   0.45,
+   0
+  ],
+  [
+   "whoosh",
+   20.55,
+   0.25,
+   0
+  ],
+  [
+   "impact",
+   21.5,
+   0.4,
+   0
+  ],
+  [
+   "type",
+   22.0,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.08,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.16,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.24,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.32,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.4,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.48,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.56,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.64,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   22.72,
+   0.6,
+   0
+  ],
+  [
+   "pop",
+   23.2,
+   0.35,
+   0
+  ]
+ ]
+}

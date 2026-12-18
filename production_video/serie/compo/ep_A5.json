@@ -1,0 +1,326 @@
+{
+ "series": "Ton statut vaut de l'argent",
+ "total": 5,
+ "color": "#FBBF24",
+ "ep": 5,
+ "scenes": [
+  {
+   "type": "punch",
+   "t0": 0,
+   "t1": 5.4,
+   "bg": "red",
+   "word": "ATTENTION",
+   "wordSize": 150,
+   "wordColor": "#fff",
+   "wordAt": 0,
+   "wordOut": 1.0,
+   "lines": [
+    {
+     "html": "Quelqu'un te demande <span class=\"hl\">de l’argent</span> pour « gagner » sur internet ?",
+     "at": 1.1
+    }
+   ],
+   "stamp": {
+    "html": "<div style=\"font:800 74px/1 'Plus Jakarta Sans';letter-spacing:-5px\">ARNAQUE</div>",
+    "at": 3.4,
+    "d": 420,
+    "top": 1020
+   }
+  },
+  {
+   "type": "cards",
+   "t0": 5.4,
+   "t1": 12.8,
+   "bg": "dark",
+   "title": "Sur Pubwek :",
+   "titleSize": 80,
+   "cards": [
+    {
+     "icon": "shield",
+     "html": "On ne te demandera <span style=\"color:#DC2626\">jamais</span> d'argent",
+     "size": 50,
+     "top": 400,
+     "at": 0.6
+    },
+    {
+     "icon": "check",
+     "html": "Inscription gratuite, sans abonnement",
+     "size": 50,
+     "top": 700,
+     "at": 2.0
+    },
+    {
+     "icon": "cross",
+     "html": "Faux clics = 0 F",
+     "sub": "Seuls les vrais clics comptent",
+     "top": 1000,
+     "at": 3.4
+    }
+   ]
+  },
+  {
+   "type": "clip",
+   "t0": 12.8,
+   "t1": 18.6,
+   "clip": "clip3.webm@1.5",
+   "title": "Un vrai complément, <span class=\"hl\">honnête</span>.",
+   "titleSize": 76,
+   "items": [
+    {
+     "icon": "phone",
+     "html": "Ton crédit",
+     "top": 560,
+     "at": 1.2
+    },
+    {
+     "icon": "pin",
+     "html": "Ton transport",
+     "top": 740,
+     "at": 1.8
+    },
+    {
+     "icon": "money",
+     "html": "Un petit plus",
+     "top": 920,
+     "at": 2.4
+    }
+   ]
+  },
+  {
+   "type": "cta",
+   "t0": 18.6,
+   "t1": 25.0,
+   "kicker": "À TOI DE JOUER",
+   "next": "Ton statut peut <span class=\"hl\">enfin te payer.</span>",
+   "nextAt": 0.35,
+   "logoAt": 1.3,
+   "urlAt": 1.6,
+   "typeAt": 1.8,
+   "follow": "Inscription gratuite · pubwek.com",
+   "followAt": 3.8,
+   "btn": {
+    "html": "Je m'inscris gratuitement",
+    "at": 2.6
+   },
+   "tapAt": 3.5
+  }
+ ],
+ "cues": [
+  [
+   "impact",
+   0,
+   0.9,
+   0
+  ],
+  [
+   "clap",
+   0,
+   0.7,
+   0
+  ],
+  [
+   "pop",
+   1.1,
+   0.4,
+   0
+  ],
+  [
+   "bonk",
+   3.4,
+   0.8,
+   0
+  ],
+  [
+   "impact",
+   3.4,
+   0.5,
+   0
+  ],
+  [
+   "whoosh",
+   5.35,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   5.55,
+   0.45,
+   0
+  ],
+  [
+   "impact",
+   6.0,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   6.0,
+   0.55,
+   0
+  ],
+  [
+   "impact",
+   7.4,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   7.4,
+   0.55,
+   0
+  ],
+  [
+   "impact",
+   8.8,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   8.8,
+   0.55,
+   0
+  ],
+  [
+   "whoosh",
+   12.75,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   12.95,
+   0.45,
+   0
+  ],
+  [
+   "success",
+   14.0,
+   0.4,
+   0
+  ],
+  [
+   "success",
+   14.6,
+   0.4,
+   0
+  ],
+  [
+   "success",
+   15.2,
+   0.4,
+   0
+  ],
+  [
+   "whoosh",
+   18.55,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   18.7,
+   0.45,
+   0
+  ],
+  [
+   "whoosh",
+   18.95,
+   0.25,
+   0
+  ],
+  [
+   "impact",
+   19.9,
+   0.4,
+   0
+  ],
+  [
+   "type",
+   20.4,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   20.48,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   20.56,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   20.64,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   20.72,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   20.8,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   20.88,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   20.96,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.04,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.12,
+   0.6,
+   0
+  ],
+  [
+   "success",
+   21.2,
+   0.5,
+   0
+  ],
+  [
+   "click",
+   22.1,
+   0.9,
+   0
+  ],
+  [
+   "success",
+   22.2,
+   0.5,
+   0
+  ],
+  [
+   "pop",
+   22.4,
+   0.35,
+   0
+  ]
+ ]
+}

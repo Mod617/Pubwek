@@ -1,0 +1,456 @@
+{
+ "series": "Ton statut vaut de l'argent",
+ "total": 5,
+ "color": "#FBBF24",
+ "ep": 2,
+ "scenes": [
+  {
+   "type": "punch",
+   "t0": 0,
+   "t1": 4.2,
+   "bg": "dark",
+   "word": "COMBIEN&nbsp;?",
+   "wordSize": 170,
+   "wordAt": 0,
+   "lines": [
+    {
+     "html": "Combien tu gagnes <span class=\"hl\">vraiment</span> avec Pubwek ?",
+     "at": 1.0
+    }
+   ]
+  },
+  {
+   "type": "cards",
+   "t0": 4.2,
+   "t1": 10.6,
+   "bg": "dark",
+   "title": "Par vrai clic de tes contacts :",
+   "titleSize": 70,
+   "cards": [
+    {
+     "icon": "video",
+     "iconColor": "#0F172A",
+     "html": "Vidéo : 10 F",
+     "sub": "par clic",
+     "bg": "#FBBF24",
+     "subColor": "#0F172A",
+     "top": 430,
+     "at": 0.7,
+     "slam": true,
+     "size": 80
+    },
+    {
+     "icon": "images",
+     "html": "Images : 5 F",
+     "sub": "par image",
+     "top": 730,
+     "at": 1.8,
+     "slam": true,
+     "size": 72
+    },
+    {
+     "icon": "text",
+     "html": "Texte : 5 F",
+     "sub": "par clic",
+     "top": 1010,
+     "at": 2.9,
+     "slam": true,
+     "size": 72
+    }
+   ]
+  },
+  {
+   "type": "cards",
+   "t0": 10.6,
+   "t1": 17.8,
+   "bg": "blue",
+   "title": "Un exemple <span class=\"hl\">honnête</span> :",
+   "titleSize": 74,
+   "cards": [
+    {
+     "icon": "money",
+     "html": "30 vrais clics × 10 F",
+     "sub": "sur une pub vidéo",
+     "top": 420,
+     "at": 0.6
+    },
+    {
+     "icon": "check",
+     "iconSize": 110,
+     "html": "= 300 F",
+     "size": 96,
+     "bg": "#FBBF24",
+     "top": 680,
+     "at": 1.6,
+     "slam": true
+    },
+    {
+     "icon": "clock",
+     "html": "Retrait dès 500 F",
+     "sub": "MoMo, Moov, Celtiis ou Wave",
+     "top": 930,
+     "at": 2.8
+    },
+    {
+     "icon": "shield",
+     "html": "Un complément, pas un salaire",
+     "size": 44,
+     "sub": "Ça dépend de tes contacts et des pubs de ta zone",
+     "subSize": 28,
+     "top": 1180,
+     "at": 4.0
+    }
+   ]
+  },
+  {
+   "type": "phone",
+   "t0": 17.8,
+   "t1": 21.8,
+   "title": "Ton solde monte <span class=\"hl\">en direct</span>",
+   "titleSize": 74,
+   "top": 560,
+   "ex": {
+    "at": 0.3
+   },
+   "shots": [
+    {
+     "img": "c2_pd_top.png",
+     "ring": [
+      28,
+      212,
+      362,
+      428
+     ],
+     "ringAt": 0.6
+    }
+   ],
+   "overlay": "<div id=\"{id}_bal\" style=\"position:absolute;left:42px;top:486px;width:330px;height:60px;background:rgb(8,63,96);color:#fff;font:800 50px/60px 'Plus Jakarta Sans';padding-left:6px;z-index:5\">0 FCFA</div>",
+   "balance": {
+    "to": 650,
+    "at": 0.7,
+    "d": 1.6
+   }
+  },
+  {
+   "type": "cta",
+   "t0": 21.8,
+   "t1": 27.0,
+   "kicker": "ÉPISODE SUIVANT →",
+   "next": "Comment ça marche ? <span class=\"hl\">3 gestes, pas plus.</span>",
+   "nextAt": 0.35,
+   "logoAt": 1.3,
+   "urlAt": 1.6,
+   "typeAt": 1.8,
+   "follow": "Abonne-toi pour ne pas rater la suite",
+   "followAt": 3.0
+  }
+ ],
+ "cues": [
+  [
+   "impact",
+   0,
+   0.9,
+   0
+  ],
+  [
+   "clap",
+   0,
+   0.7,
+   0
+  ],
+  [
+   "pop",
+   1.0,
+   0.4,
+   0
+  ],
+  [
+   "whoosh",
+   4.15,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   4.35,
+   0.45,
+   0
+  ],
+  [
+   "impact",
+   4.9,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   4.9,
+   0.55,
+   0
+  ],
+  [
+   "impact",
+   6.0,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   6.0,
+   0.55,
+   0
+  ],
+  [
+   "impact",
+   7.1,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   7.1,
+   0.55,
+   0
+  ],
+  [
+   "whoosh",
+   10.55,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   10.75,
+   0.45,
+   0
+  ],
+  [
+   "impact",
+   11.2,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   11.2,
+   0.55,
+   0
+  ],
+  [
+   "impact",
+   12.2,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   12.2,
+   0.55,
+   0
+  ],
+  [
+   "impact",
+   13.4,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   13.4,
+   0.55,
+   0
+  ],
+  [
+   "impact",
+   14.6,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   14.6,
+   0.55,
+   0
+  ],
+  [
+   "whoosh",
+   17.75,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   17.95,
+   0.45,
+   0
+  ],
+  [
+   "tick",
+   18.5,
+   0.3,
+   0
+  ],
+  [
+   "tick",
+   18.633,
+   0.3,
+   0
+  ],
+  [
+   "tick",
+   18.767,
+   0.3,
+   0
+  ],
+  [
+   "tick",
+   18.9,
+   0.3,
+   0
+  ],
+  [
+   "tick",
+   19.033,
+   0.3,
+   0
+  ],
+  [
+   "tick",
+   19.167,
+   0.3,
+   0
+  ],
+  [
+   "tick",
+   19.3,
+   0.3,
+   0
+  ],
+  [
+   "tick",
+   19.433,
+   0.3,
+   0
+  ],
+  [
+   "tick",
+   19.567,
+   0.3,
+   0
+  ],
+  [
+   "tick",
+   19.7,
+   0.3,
+   0
+  ],
+  [
+   "tick",
+   19.833,
+   0.3,
+   0
+  ],
+  [
+   "tick",
+   19.967,
+   0.3,
+   0
+  ],
+  [
+   "success",
+   20.1,
+   0.55,
+   0
+  ],
+  [
+   "whoosh",
+   21.75,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   21.9,
+   0.45,
+   0
+  ],
+  [
+   "whoosh",
+   22.15,
+   0.25,
+   0
+  ],
+  [
+   "impact",
+   23.1,
+   0.4,
+   0
+  ],
+  [
+   "type",
+   23.6,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   23.68,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   23.76,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   23.84,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   23.92,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.0,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.08,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.16,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.24,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.32,
+   0.6,
+   0
+  ],
+  [
+   "pop",
+   24.8,
+   0.35,
+   0
+  ]
+ ]
+}

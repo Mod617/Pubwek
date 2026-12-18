@@ -1,0 +1,234 @@
+{
+ "series": "Commerçant, où sont tes clients ?",
+ "total": 4,
+ "color": "#38BDF8",
+ "ep": 1,
+ "scenes": [
+  {
+   "type": "punch",
+   "t0": 0,
+   "t1": 8.8,
+   "bg": "dark",
+   "word": "HÉ, COMMERÇANT&nbsp;!",
+   "wordSize": 118,
+   "wordColor": "#38BDF8",
+   "wordAt": 0,
+   "wordOut": 1.0,
+   "lines": [
+    {
+     "html": "Tu imprimes des flyers… <span class=\"hl\">ils finissent par terre</span>.",
+     "at": 1.1,
+     "out": 4.2
+    },
+    {
+     "html": "Tu paies des pubs… <span class=\"bl\">sans savoir</span> ce qu'elles rapportent.",
+     "at": 4.3
+    }
+   ],
+   "stamp": {
+    "html": "<div style=\"font:800 54px 'Plus Jakarta Sans';margin-top:6px\">Clients</div><div style=\"font:800 220px/1 'Plus Jakarta Sans';letter-spacing:-5px\">?</div>",
+    "at": 6.8
+   }
+  },
+  {
+   "type": "clip",
+   "t0": 8.8,
+   "t1": 13.6,
+   "clip": "clip5.webm@4.6",
+   "title": "Et si tu ne payais que <span class=\"hl\">les vrais clics</span> ?",
+   "titleSize": 78
+  },
+  {
+   "type": "chat",
+   "t0": 13.6,
+   "t1": 19.0,
+   "title": "Ta pub sur les <span class=\"bl\">statuts WhatsApp</span> de ta ville",
+   "titleSize": 64,
+   "contact": "+229 01 97 •• •• ••",
+   "msg": "Bonjour,<br>Je vous contacte suite à votre publicité vue sur Pubwek.<br><br>Campagne : n°5<br>Produit / service : Pâtisserie Doux Matin<br><b>Partageur : Koffi229</b><br><br>Je suis intéressé(e), pouvez-vous me donner plus d'informations ?",
+   "mAt": 1.0,
+   "lbl": {
+    "html": "Le client t'écrit directement",
+    "at": 1.6,
+    "top": 1380
+   }
+  },
+  {
+   "type": "cta",
+   "t0": 19.0,
+   "t1": 24.4,
+   "kicker": "ÉPISODE SUIVANT →",
+   "next": "Combien ça coûte ? <span class=\"hl\">Le vrai prix.</span>",
+   "nextAt": 0.35,
+   "logoAt": 1.3,
+   "urlAt": 1.6,
+   "typeAt": 1.8,
+   "follow": "Abonne-toi pour ne pas rater la suite",
+   "followAt": 3.0
+  }
+ ],
+ "cues": [
+  [
+   "impact",
+   0,
+   0.9,
+   0
+  ],
+  [
+   "clap",
+   0,
+   0.7,
+   0
+  ],
+  [
+   "pop",
+   1.1,
+   0.4,
+   0
+  ],
+  [
+   "pop",
+   4.3,
+   0.4,
+   0
+  ],
+  [
+   "bonk",
+   6.8,
+   0.8,
+   0
+  ],
+  [
+   "impact",
+   6.8,
+   0.5,
+   0
+  ],
+  [
+   "whoosh",
+   8.75,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   8.95,
+   0.45,
+   0
+  ],
+  [
+   "whoosh",
+   13.55,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   13.75,
+   0.45,
+   0
+  ],
+  [
+   "ding",
+   14.6,
+   0.6,
+   0
+  ],
+  [
+   "pop",
+   15.2,
+   0.4,
+   0
+  ],
+  [
+   "whoosh",
+   18.95,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   19.1,
+   0.45,
+   0
+  ],
+  [
+   "whoosh",
+   19.35,
+   0.25,
+   0
+  ],
+  [
+   "impact",
+   20.3,
+   0.4,
+   0
+  ],
+  [
+   "type",
+   20.8,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   20.88,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   20.96,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.04,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.12,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.2,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.28,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.36,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.44,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.52,
+   0.6,
+   0
+  ],
+  [
+   "pop",
+   22.0,
+   0.35,
+   0
+  ]
+ ]
+}

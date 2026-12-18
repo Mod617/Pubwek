@@ -10477,8 +10477,23 @@ def lire_email_recu_resend(email_id):
         headers={"Authorization": f"Bearer {current_app.config['RESEND_API_KEY']}"},
         timeout=10,
     )
-    r.raise_for_status()
+    if r.status_code >= 400:
+        raise RuntimeError(f"Resend {r.status_code} : {r.text[:200]}")
     return r.json()
+
+
+def contenu_de_secours(meta, raison):
+    """Si le contenu ne peut pas être relu chez Resend (clé API limitée à
+    l'envoi, panne…), l'email arrive quand même dans Pubwek avec l'expéditeur
+    et l'objet du webhook, et la raison s'affiche pour l'admin."""
+    contenu = dict(meta)
+    if not (meta.get("text") or meta.get("html")):
+        contenu["text"] = (
+            "(Le contenu de cet email n'a pas pu être récupéré automatiquement. "
+            "Lisez-le dans Resend → E-mails → Réception, puis répondez ici.)\n"
+            f"Raison technique : {raison}"
+        )
+    return contenu
 
 
 def enregistrer_email_recu(email_id, meta, contenu):
@@ -10565,13 +10580,17 @@ def webhook_resend_inbound():
         return jsonify({"ok": True}), 200
 
     try:
-        contenu = lire_email_recu_resend(email_id)
+        try:
+            contenu = lire_email_recu_resend(email_id)
+        except Exception as e:
+            logger.error("[SUPPORT] Lecture du contenu de l'email %s impossible : %s", email_id, e)
+            contenu = contenu_de_secours(meta, str(e)[:300])
         conv = enregistrer_email_recu(email_id, meta, contenu)
         if conv:
             logger.info("[SUPPORT] Email %s rangé dans la conversation #%d.", email_id, conv.id)
     except Exception as e:
         db.session.rollback()
-        logger.error("Erreur traitement email reçu %s : %s", email_id, e)
+        logger.exception("Erreur traitement email reçu %s : %s", email_id, e)
         return jsonify({"ok": False}), 500  # Resend réessaiera
 
     return jsonify({"ok": True}), 200

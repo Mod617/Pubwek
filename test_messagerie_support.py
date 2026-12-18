@@ -37,8 +37,11 @@ def client_admin():
     return c
 
 
+META = {"e7": {"from": "moussa@client.test", "subject": "Besoin d'aide", "message_id": "<e7@mail.test>"}}
+
+
 def webhook(email_id, signer=True, horodatage=None, evenement="email.received"):
-    corps = json.dumps({"type": evenement, "data": {"email_id": email_id}}).encode()
+    corps = json.dumps({"type": evenement, "data": dict(email_id=email_id, **META.get(email_id, {}))}).encode()
     sid, ts = f"msg_{email_id}", str(int(horodatage or time.time()))
     cle = base64.b64decode(SECRET.split("_", 1)[1])
     sig = base64.b64encode(hmac.new(cle, f"{sid}.{ts}.".encode() + corps, hashlib.sha256).digest()).decode()
@@ -119,6 +122,17 @@ def main_tests():
         recu("e5", "noreply@pubwek.com", "Boucle", "x")
         webhook("e5")
         verifier("email de notre propre domaine ignoré", ContactMessage.query.filter_by(resend_email_id="e5").count() == 0)
+
+        print("Contenu illisible chez Resend")
+        def refus(email_id):
+            raise RuntimeError('Resend 401 : {"message":"This API key is restricted to only send emails"}')
+        main.lire_email_recu_resend = refus
+        reponse = webhook("e7")  # les métadonnées viennent du webhook lui-même
+        main.lire_email_recu_resend = lambda email_id: EMAILS[email_id]
+        secours = ContactMessage.query.filter_by(resend_email_id="e7").first()
+        verifier("l'email arrive quand même dans Pubwek", reponse.status_code == 200 and secours is not None
+                 and secours.email == "moussa@client.test" and secours.subject == "Besoin d'aide", reponse.status_code)
+        verifier("la raison s'affiche pour l'admin", secours is not None and "restricted to only send" in secours.message)
 
         print("Spam")
         spam = ContactMessage.query.filter_by(resend_email_id="e3").first()

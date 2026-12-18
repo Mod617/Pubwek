@@ -46,6 +46,18 @@ VO = {
             patch=lambda sc: (sc[0].update(qAt=1.2, vAt=3.0),
                               [r.update(at=a) for r, a in zip(sc[0]['reasons'], [4.0, 7.2, 8.7])],
                               [c.update(at=a) for c, a in zip(sc[1]['cards'], [.9, 4.2])])),
+ 'B1': dict(suite=7.6, starts=[0, 7.5, 10.4, 18.5], end=23.5,
+            patch=lambda sc: (sc[0]['lines'][0].update(at=1.05, out=3.25), sc[0]['lines'][1].update(at=3.35), sc[0]['stamp'].update(at=5.9),
+                              sc[2].update(mAt=2.6), sc[2]['lbl'].update(at=4.9))),
+ 'C2': dict(suite=4.6, starts=[0, 12.1, 16.1], end=21.1,
+            patch=lambda sc: (sc[0].update(qAt=1.15, vAt=3.85),
+                              [r.update(at=a) for r, a in zip(sc[0]['reasons'], [4.6, 6.3, 9.0])],
+                              sc[1]['pill'].update(at=1.8))),
+ 'C3': dict(suite=4.5, starts=[0, 13.6, 19.1], end=24.8,
+            patch=lambda sc: (sc[0].update(qAt=.9, vAt=3.6),
+                              [r.update(at=a) for r, a in zip(sc[0]['reasons'], [4.5, 6.8, 10.1])],
+                              [c.update(at=a) for c, a in zip(sc[1]['cards'], [1.2, 3.2])],
+                              sc[2]['btn'].update(at=2.75), sc[2].update(tapAt=3.6, followAt=3.9))),
 }
 
 def vo_filter(k):

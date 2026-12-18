@@ -1,0 +1,268 @@
+{
+ "series": "Vrai ou faux&nbsp;?",
+ "total": 3,
+ "color": "#A78BFA",
+ "ep": 3,
+ "scenes": [
+  {
+   "type": "quiz",
+   "t0": 0,
+   "t1": 13.6,
+   "q": "On peut tricher en cliquant soi-même.",
+   "qAt": 0.9,
+   "verdict": "FAUX",
+   "vAt": 3.6,
+   "vTop": 740,
+   "reasons": [
+    {
+     "icon": "cross",
+     "html": "Tes propres clics&nbsp;: 0&nbsp;F",
+     "top": 900,
+     "at": 4.5
+    },
+    {
+     "icon": "cross",
+     "html": "Le même contact qui clique 10 fois&nbsp;: payé une seule fois",
+     "top": 1080,
+     "at": 6.8
+    },
+    {
+     "icon": "shield",
+     "html": "Tricheur signalé&nbsp;: clics annulés, écarté de la campagne",
+     "top": 1260,
+     "at": 10.1
+    }
+   ]
+  },
+  {
+   "type": "cards",
+   "t0": 13.6,
+   "t1": 19.1,
+   "bg": "dark",
+   "title": "Résultat&nbsp;:",
+   "titleSize": 80,
+   "cards": [
+    {
+     "icon": "check",
+     "html": "Les commerces paient de vrais clics",
+     "size": 50,
+     "top": 420,
+     "at": 1.2
+    },
+    {
+     "icon": "money",
+     "html": "Les partageurs honnêtes sont payés",
+     "size": 50,
+     "top": 720,
+     "at": 3.2
+    }
+   ]
+  },
+  {
+   "type": "cta",
+   "t0": 19.1,
+   "t1": 24.8,
+   "kicker": "À TOI DE JOUER",
+   "next": "Pubwek&nbsp;: <span class=\"hl\">honnête</span>, par principe.",
+   "nextAt": 0.35,
+   "logoAt": 1.3,
+   "urlAt": 1.6,
+   "typeAt": 1.8,
+   "follow": "Inscription gratuite · pubwek.com",
+   "followAt": 3.9,
+   "btn": {
+    "html": "Je m'inscris gratuitement",
+    "at": 2.75
+   },
+   "tapAt": 3.6
+  }
+ ],
+ "cues": [
+  [
+   "pop",
+   0.1,
+   0.45,
+   0
+  ],
+  [
+   "pop",
+   0.9,
+   0.5,
+   0
+  ],
+  [
+   "impact",
+   3.6,
+   0.85,
+   0
+  ],
+  [
+   "bonk",
+   3.6,
+   0.6,
+   0
+  ],
+  [
+   "success",
+   4.5,
+   0.45,
+   0
+  ],
+  [
+   "success",
+   6.8,
+   0.45,
+   0
+  ],
+  [
+   "success",
+   10.1,
+   0.45,
+   0
+  ],
+  [
+   "whoosh",
+   13.55,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   13.75,
+   0.45,
+   0
+  ],
+  [
+   "impact",
+   14.8,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   14.8,
+   0.55,
+   0
+  ],
+  [
+   "impact",
+   16.8,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   16.8,
+   0.55,
+   0
+  ],
+  [
+   "whoosh",
+   19.05,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   19.2,
+   0.45,
+   0
+  ],
+  [
+   "whoosh",
+   19.45,
+   0.25,
+   0
+  ],
+  [
+   "impact",
+   20.4,
+   0.4,
+   0
+  ],
+  [
+   "type",
+   20.9,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   20.98,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.06,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.14,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.22,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.3,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.38,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.46,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.54,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   21.62,
+   0.6,
+   0
+  ],
+  [
+   "success",
+   21.85,
+   0.5,
+   0
+  ],
+  [
+   "click",
+   22.7,
+   0.9,
+   0
+  ],
+  [
+   "success",
+   22.8,
+   0.5,
+   0
+  ],
+  [
+   "pop",
+   23.0,
+   0.35,
+   0
+  ]
+ ]
+}

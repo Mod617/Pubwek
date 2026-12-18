@@ -129,6 +129,13 @@ class Config:
     # -------------------------
     RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
 
+    # 🆕 Adresse du support : expéditeur des réponses aux messages de contact,
+    # et adresse où les clients répondent. Les emails reçus sur le domaine
+    # (Resend → Receiving) arrivent dans /admin/contacts via le webhook
+    # /webhooks/resend-inbound, signé avec RESEND_WEBHOOK_SECRET (whsec_...).
+    SUPPORT_EMAIL = os.getenv("SUPPORT_EMAIL", "support@pubwek.com")
+    RESEND_WEBHOOK_SECRET = os.getenv("RESEND_WEBHOOK_SECRET", "")
+
     @staticmethod
     def envoi_email_configure():
         return bool(Config.RESEND_API_KEY)

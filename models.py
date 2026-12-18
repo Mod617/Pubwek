@@ -71,11 +71,52 @@ class ContactMessage(db.Model):
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
 
+    # 🆕 D'où vient la conversation : "formulaire" (page /contact) ou
+    # "email" (email écrit directement à support@pubwek.com, reçu par Resend).
+    origine = db.Column(db.String(20), default="formulaire", nullable=True)
+    # Identifiant Resend de l'email reçu qui a ouvert la conversation (évite
+    # les doublons si Resend renvoie le même webhook) et son en-tête Message-ID
+    # (sert à rattacher notre réponse au bon fil dans la boîte du client).
+    resend_email_id = db.Column(db.String(100), nullable=True, index=True)
+    message_id_email = db.Column(db.String(255), nullable=True)
+
     user = db.relationship("User", foreign_keys=[user_id])
     replied_by = db.relationship("User", foreign_keys=[replied_by_admin_id])
+    echanges = db.relationship("ContactEchange", backref="conversation", lazy=True,
+                               order_by="ContactEchange.created_at", cascade="all, delete-orphan")
 
     def __repr__(self):
         return f"<ContactMessage #{self.id} {self.email} status={self.status}>"
+
+
+class ContactEchange(db.Model):
+    """
+    🆕 Un message dans une conversation de support, après le message initial
+    (ContactMessage.message) : réponse de l'admin envoyée depuis Pubwek, ou
+    réponse du client reçue par email sur support@pubwek.com (webhook Resend).
+    Toute la conversation reste ainsi dans Pubwek, sans passer par Gmail.
+    """
+    __tablename__ = "contact_echanges"
+
+    id = db.Column(db.Integer, primary_key=True)
+    contact_message_id = db.Column(db.Integer, db.ForeignKey("contact_messages.id"), nullable=False, index=True)
+
+    # "client" (reçu par email) | "admin" (envoyé depuis /admin/contacts)
+    sens = db.Column(db.String(10), nullable=False)
+    corps = db.Column(db.Text, nullable=False)
+
+    admin_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+
+    # Email reçu : identifiant Resend (anti-doublon) et en-tête Message-ID
+    resend_email_id = db.Column(db.String(100), nullable=True, unique=True)
+    message_id_email = db.Column(db.String(255), nullable=True)
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+    admin = db.relationship("User", foreign_keys=[admin_id])
+
+    def __repr__(self):
+        return f"<ContactEchange #{self.id} conv={self.contact_message_id} {self.sens}>"
 
 
 class AccountDeletionRequest(db.Model):

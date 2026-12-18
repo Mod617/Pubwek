@@ -10,8 +10,8 @@
 </form>
 {% endmacro %}
 
-{# En-tete et contenu d'un message #}
-{% macro corps(m) %}
+{# En-tete d'une conversation #}
+{% macro entete(m) %}
 <div class="flex flex-wrap items-start justify-between gap-space-xs">
   <div class="min-w-0">
     <div class="flex flex-wrap items-center gap-space-2xs">
@@ -19,35 +19,61 @@
       {% if m.demandeur %}
         <span class="pw-chip pw-chip-neutral">Compte : {{ m.demandeur.role }}</span>
       {% endif %}
+      {% if m.origine == "email" %}
+        <span class="pw-chip pw-chip-neutral">Reçu par email</span>
+      {% endif %}
+      {% if m.status == "spam" %}
+        <span class="pw-chip pw-chip-danger">Spam</span>
+      {% endif %}
     </div>
-    <a class="font-caption text-caption text-brand-primary hover:underline" href="mailto:{{ m.email }}">{{ m.email }}</a>
+    <span class="font-caption text-caption text-on-surface-variant">{{ m.email }}</span>
   </div>
   <span class="font-caption text-caption text-on-surface-variant whitespace-nowrap"
-        title="{{ m.created_at | heure_locale }}">Reçu {{ m.created_at | il_y_a }}</span>
+        title="{{ m.derniere_activite | heure_locale }}">Activité {{ m.derniere_activite | il_y_a }}</span>
 </div>
 {% if m.subject %}
   <p class="mt-1.5 font-body-sm text-body-sm">
     <span class="font-semibold text-slate-midnight">Objet :</span> {{ m.subject }}
   </p>
 {% endif %}
-<p class="mt-1 font-body-sm text-body-sm text-on-surface" style="white-space: pre-wrap;">{{ m.message }}</p>
 {% endmacro %}
 
-{# Reponse deja donnee #}
-{% macro reponse(m) %}
-{% if m.status == "traite" %}
-<div class="mt-space-xs pw-card-flat">
-  <p class="flex items-center gap-1 font-caption text-caption font-semibold text-brand-deep">
-    <span class="material-symbols-outlined text-[14px]">{{ 'send' if m.admin_reply else 'mark_email_read' }}</span>
-    {{ "Réponse envoyée" if m.admin_reply else "Répondu en dehors de Pubwek" }}
-    {{ m.replied_at | il_y_a if m.replied_at }}
-    {% if m.replied_by %} par {{ m.replied_by.pseudo or m.replied_by.email }}{% endif %}
-  </p>
-  {% if m.admin_reply %}
-    <p class="mt-1 font-body-sm text-body-sm text-on-surface" style="white-space: pre-wrap;">{{ m.admin_reply }}</p>
+{# Fil de la conversation : client a gauche, Pubwek a droite #}
+{% macro fil(m) %}
+<div class="mt-space-xs space-y-space-2xs">
+  {% for x in m.fil %}
+    <div class="flex {{ 'justify-end' if x.sens == 'admin' else 'justify-start' }}">
+      <div class="max-w-[85%] rounded-xl px-3 py-2 {{ 'bg-brand-primary/10' if x.sens == 'admin' else 'bg-surface-container' }}">
+        <p class="font-caption text-caption font-semibold {{ 'text-brand-deep' if x.sens == 'admin' else 'text-slate-midnight' }}">
+          {{ x.auteur }} · <span class="font-normal text-on-surface-variant" title="{{ x.date | heure_locale }}">{{ x.date | il_y_a }}</span>
+        </p>
+        <p class="mt-0.5 font-body-sm text-body-sm text-on-surface" style="white-space: pre-wrap;">{{ x.corps }}</p>
+      </div>
+    </div>
+  {% endfor %}
+  {% if m.status == "traite" and m.fil|length == 1 %}
+    <p class="flex items-center gap-1 font-caption text-caption font-semibold text-brand-deep">
+      <span class="material-symbols-outlined text-[14px]">mark_email_read</span>
+      Répondu en dehors de Pubwek {{ m.replied_at | il_y_a if m.replied_at }}
+    </p>
   {% endif %}
 </div>
-{% endif %}
+{% endmacro %}
+
+{# Formulaire de reponse (plusieurs reponses possibles dans un fil) #}
+{% macro formulaire(m) %}
+<form method="POST" action="{{ url_for('repondre_message_contact', message_id=m.id) }}"
+      class="mt-space-sm pt-space-sm border-t border-outline-variant/30 space-y-space-xs">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div>
+    <label class="pw-label" for="reply-{{ m.id }}">Répondre à {{ m.name }}</label>
+    <textarea class="pw-input resize-y" id="reply-{{ m.id }}" name="reply_message" rows="3" maxlength="5000"
+              placeholder="Envoyée depuis {{ support_email }}" required></textarea>
+  </div>
+  <button type="submit" class="pw-btn pw-btn-sm pw-btn-primary">
+    <span class="material-symbols-outlined text-[18px]">send</span> Envoyer la réponse
+  </button>
+</form>
 {% endmacro %}
 
 {% block content %}
@@ -82,22 +108,13 @@
     <div class="pw-tab-panel is-active space-y-space-xs" data-panel="nouveaux">
       {% for m in nouveaux %}
         <div class="pw-tile">
-          {{ corps(m) }}
-          <form method="POST" action="{{ url_for('repondre_message_contact', message_id=m.id) }}"
-                class="mt-space-sm pt-space-sm border-t border-outline-variant/30 space-y-space-xs">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div>
-              <label class="pw-label" for="reply-{{ m.id }}">Répondre à {{ m.name }}</label>
-              <textarea class="pw-input resize-y" id="reply-{{ m.id }}" name="reply_message" rows="3" maxlength="5000"
-                        placeholder="Votre réponse sera envoyée par email à {{ m.email }}" required></textarea>
-            </div>
-            <button type="submit" class="pw-btn pw-btn-sm pw-btn-primary">
-              <span class="material-symbols-outlined text-[18px]">send</span> Envoyer la réponse
-            </button>
-          </form>
+          {{ entete(m) }}
+          {{ fil(m) }}
+          {{ formulaire(m) }}
           <div class="mt-space-xs flex flex-wrap gap-space-2xs">
             {{ action(m, "repondu-ailleurs", "mark_email_read", "Déjà répondu ailleurs") }}
             {{ action(m, "archiver", "archive", "Archiver") }}
+            {{ action(m, "spam", "report", "Spam") }}
           </div>
         </div>
       {% else %}
@@ -112,8 +129,12 @@
     <div class="pw-tab-panel space-y-space-xs" data-panel="traites">
       {% for m in traites %}
         <div class="pw-tile">
-          {{ corps(m) }}
-          {{ reponse(m) }}
+          {{ entete(m) }}
+          {{ fil(m) }}
+          <details class="mt-space-xs">
+            <summary class="cursor-pointer font-body-sm text-body-sm font-semibold text-brand-primary">Écrire une nouvelle réponse</summary>
+            {{ formulaire(m) }}
+          </details>
           <div class="mt-space-xs">{{ action(m, "archiver", "archive", "Archiver") }}</div>
         </div>
       {% else %}
@@ -128,10 +149,9 @@
     <div class="pw-tab-panel space-y-space-xs" data-panel="archives">
       {% for m in archives %}
         <div class="pw-tile">
-          {{ corps(m) }}
-          {% if m.status == "traite" %}
-            {{ reponse(m) }}
-          {% else %}
+          {{ entete(m) }}
+          {{ fil(m) }}
+          {% if m.status == "nouveau" %}
             <p class="mt-space-xs"><span class="pw-chip pw-chip-warning">Archivé sans réponse</span></p>
           {% endif %}
           <div class="mt-space-xs flex flex-wrap items-center gap-space-xs">

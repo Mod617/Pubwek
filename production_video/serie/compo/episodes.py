@@ -68,7 +68,7 @@ E['A4'] = dict(SA, ep=4, scenes=[
   dict(type='phone', t0=10.0, t1=14.8, title=f"Ta place, {hl('en direct')}", titleSize=74, top=600,
        shots=[dict(img='c3_rank.png', z=1.15, rings=[dict(at=.6, box=[45,176,345,256]), dict(at=1.8, box=[45,266,345,334])])],
        box=dict(kicker='OBJECTIF', kc='#0F172A', html='Encore 24 clics → Top 10', at=2.2, bg=GOLD, size=54, top=1290)),
-  dict(type='phone', t0=14.8, t1=20.2, title=f"Pour participer : {hl('« Je participe »')}", titleSize=66, top=600,
+  dict(type='phone', t0=14.8, t1=20.2, title=f"Pour participer : {hl('«&nbsp;Je&nbsp;participe&nbsp;»')}", titleSize=66, top=600,
        shots=[dict(img='c3_rank.png', ring=[45,346,195,392], z=1.1, ringAt=.3), dict(img='c3_join.png', at=1.3, ring=[32,308,358,353]),
               dict(img='c3_join2.png', at=2.1, ring=[32,600,358,637]), dict(img='c3_joined.png', at=3.0, ring=[45,126,345,175], z=1.1)],
        taps=[dict(at=.9, x=120, y=369), dict(at=1.6, x=195, y=330), dict(at=2.7, x=195, y=618)], toast=dict(text='Tu participes au classement ✓', at=3.2, top=1390)),

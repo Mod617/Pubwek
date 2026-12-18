@@ -18,6 +18,10 @@ VO = {
             patch=lambda sc: (sc[1]['taps'][0].update(at=2.2), sc[1]['toast'].update(at=2.5),
                               sc[3].update(pops=[1.9, 2.2, 2.5, 2.9, 3.2]),
                               sc[4].update(chips=EP.chips_at(EP.OPS, 2.0, .6)))),
+ 'A4': dict(suite=4.2, pieces=[[0, 4.2], [9.85, 15.05], [12.75, 19.22]],
+            starts=[0, 4.1, 11.4, 15.2, 19.4], end=24.6,
+            patch=lambda sc: (sc[1]['chips'][0].update(at=2.1), sc[1]['chips'][1].update(at=3.2),
+                              sc[1]['shots'][1].update(at=4.0, ringAt=4.3), sc[1]['ex'].update(at=4.0))),
 }
 
 def vo_filter(k):

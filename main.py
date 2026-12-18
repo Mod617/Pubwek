@@ -10183,6 +10183,12 @@ def fil_conversation(m):
 def admin_contacts():
     verifier_droits_admin("gerer_contacts")
 
+    try:
+        reparer_contenus_manquants()
+    except Exception as e:
+        db.session.rollback()
+        logger.exception("[SUPPORT] Réparation des contenus manquants impossible : %s", e)
+
     messages = ContactMessage.query.order_by(ContactMessage.created_at.desc()).all()
 
     for m in messages:
@@ -10482,6 +10488,38 @@ def lire_email_recu_resend(email_id):
     return r.json()
 
 
+MARQUEUR_CONTENU_MANQUANT = "(Le contenu de cet email n'a pas pu être récupéré automatiquement. "
+
+
+def reparer_contenus_manquants(limite=5):
+    """Relit chez Resend les emails enregistrés sans leur contenu (ex. clé API
+    limitée à l'envoi au moment de la réception) et remplace le texte de
+    secours par le vrai message. Appelé à l'ouverture de /admin/contacts."""
+    if not current_app.config.get("RESEND_API_KEY"):
+        return
+    motif = MARQUEUR_CONTENU_MANQUANT + "%"
+    a_reparer = (
+        ContactMessage.query.filter(ContactMessage.resend_email_id.isnot(None),
+                                    ContactMessage.message.like(motif)).limit(limite).all()
+        + ContactEchange.query.filter(ContactEchange.resend_email_id.isnot(None),
+                                      ContactEchange.corps.like(motif)).limit(limite).all()
+    )[:limite]
+    for objet in a_reparer:
+        try:
+            contenu = lire_email_recu_resend(objet.resend_email_id)
+        except Exception as e:
+            logger.warning("[SUPPORT] Contenu de l'email %s toujours illisible : %s", objet.resend_email_id, e)
+            continue
+        corps = nettoyer_corps_email(contenu.get("text") or "", contenu.get("html") or "") or "(email vide)"
+        if isinstance(objet, ContactMessage):
+            objet.message = corps
+            objet.subject = objet.subject or (bleach.clean((contenu.get("subject") or "").strip())[:200] or None)
+        else:
+            objet.corps = corps
+    if a_reparer:
+        db.session.commit()
+
+
 def contenu_de_secours(meta, raison):
     """Si le contenu ne peut pas être relu chez Resend (clé API limitée à
     l'envoi, panne…), l'email arrive quand même dans Pubwek avec l'expéditeur
@@ -10489,7 +10527,7 @@ def contenu_de_secours(meta, raison):
     contenu = dict(meta)
     if not (meta.get("text") or meta.get("html")):
         contenu["text"] = (
-            "(Le contenu de cet email n'a pas pu être récupéré automatiquement. "
+            MARQUEUR_CONTENU_MANQUANT +
             "Lisez-le dans Resend → E-mails → Réception, puis répondez ici.)\n"
             f"Raison technique : {raison}"
         )

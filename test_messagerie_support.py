@@ -150,6 +150,13 @@ def main_tests():
         page = admin.get("/admin/contacts").get_data(as_text=True)
         verifier("le fil s'affiche", "Merci, ça marche !" in page and "C&#39;est réglé." in page and "Reçu par email" in page)
 
+        print("Réparation des emails reçus sans contenu")
+        recu("e7", "moussa@client.test", "Besoin d'aide", "Mon retrait est bloqué depuis hier.")
+        admin.get("/admin/contacts")
+        db.session.refresh(secours)
+        verifier("le vrai texte remplace le message de secours",
+                 secours.message == "Mon retrait est bloqué depuis hier.", secours.message)
+
         print("Nettoyage du corps")
         texte = main.nettoyer_corps_email("Oui merci\r\n\r\nOn Thu, Dec 18, 2026 Support <support@pubwek.com> wrote:\r\n> avant")
         verifier("citation anglaise coupée", texte == "Oui merci", texte)

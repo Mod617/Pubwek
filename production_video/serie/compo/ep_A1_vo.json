@@ -1,0 +1,284 @@
+{
+ "series": "Ton statut vaut de l'argent",
+ "total": 5,
+ "color": "#FBBF24",
+ "ep": 1,
+ "scenes": [
+  {
+   "type": "punch",
+   "t0": 0,
+   "t1": 8.4,
+   "bg": "feed",
+   "word": "STOP",
+   "sign": true,
+   "wordAt": 0,
+   "wordOut": 1.0,
+   "lines": [
+    {
+     "html": "Tu publies des <span class=\"bl\">statuts</span> tous les jours ?",
+     "at": 0.8,
+     "out": 2.7
+    },
+    {
+     "html": "Ton statut a été vu <span class=\"hl\">87 fois</span> aujourd'hui…",
+     "at": 2.8
+    }
+   ],
+   "stamp": {
+    "html": "<div style=\"font:800 180px/1 'Plus Jakarta Sans';letter-spacing:-5px\">0 F</div><div style=\"font:800 40px 'Plus Jakarta Sans';margin-top:6px\">pour toi</div>",
+    "at": 7.0
+   }
+  },
+  {
+   "type": "clip",
+   "t0": 8.4,
+   "t1": 12.2,
+   "clip": "clip1.webm@3",
+   "title": "Pourtant, des commerces <span class=\"hl\">paient</span> pour être sur des statuts comme le tien.",
+   "titleSize": 72,
+   "pill": {
+    "html": "Ils paient chaque vrai clic",
+    "at": 2.6,
+    "top": 500
+   }
+  },
+  {
+   "type": "status",
+   "t0": 12.2,
+   "t1": 15.9,
+   "title": "Avec Pubwek, <span class=\"hl\">chaque vrai clic te paie</span>.",
+   "titleSize": 70,
+   "pops": [
+    1.2,
+    1.5,
+    1.8,
+    2.3,
+    2.6,
+    3.0
+   ],
+   "count": {
+    "at": 1.0,
+    "top": 440
+   }
+  },
+  {
+   "type": "cta",
+   "t0": 15.9,
+   "t1": 21.8,
+   "kicker": "ÉPISODE SUIVANT →",
+   "next": "Combien tu peux gagner ? <span class=\"hl\">Les vrais chiffres.</span>",
+   "nextAt": 0.35,
+   "logoAt": 1.3,
+   "urlAt": 1.6,
+   "typeAt": 1.8,
+   "follow": "Abonne-toi pour ne pas rater la suite",
+   "followAt": 3.0
+  }
+ ],
+ "cues": [
+  [
+   "impact",
+   0,
+   0.9,
+   0
+  ],
+  [
+   "clap",
+   0,
+   0.7,
+   0
+  ],
+  [
+   "bonk",
+   0.05,
+   0.6,
+   0
+  ],
+  [
+   "pop",
+   0.8,
+   0.4,
+   0
+  ],
+  [
+   "pop",
+   2.8,
+   0.4,
+   0
+  ],
+  [
+   "bonk",
+   7.0,
+   0.8,
+   0
+  ],
+  [
+   "impact",
+   7.0,
+   0.5,
+   0
+  ],
+  [
+   "whoosh",
+   8.35,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   8.55,
+   0.45,
+   0
+  ],
+  [
+   "success",
+   11.0,
+   0.5,
+   0
+  ],
+  [
+   "whoosh",
+   12.15,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   12.35,
+   0.45,
+   0
+  ],
+  [
+   "coin",
+   13.4,
+   0.5,
+   0.5
+  ],
+  [
+   "coin",
+   13.7,
+   0.5,
+   -0.5
+  ],
+  [
+   "coin",
+   14.0,
+   0.5,
+   0.5
+  ],
+  [
+   "coin",
+   14.5,
+   0.5,
+   -0.5
+  ],
+  [
+   "coin",
+   14.8,
+   0.5,
+   0.5
+  ],
+  [
+   "coin",
+   15.2,
+   0.5,
+   -0.5
+  ],
+  [
+   "pop",
+   13.2,
+   0.4,
+   0
+  ],
+  [
+   "whoosh",
+   15.85,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   16.0,
+   0.45,
+   0
+  ],
+  [
+   "whoosh",
+   16.25,
+   0.25,
+   0
+  ],
+  [
+   "impact",
+   17.2,
+   0.4,
+   0
+  ],
+  [
+   "type",
+   17.7,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   17.78,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   17.86,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   17.94,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   18.02,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   18.1,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   18.18,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   18.26,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   18.34,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   18.42,
+   0.6,
+   0
+  ],
+  [
+   "pop",
+   18.9,
+   0.35,
+   0
+  ]
+ ]
+}

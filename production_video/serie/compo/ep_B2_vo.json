@@ -1,0 +1,392 @@
+{
+ "series": "Commerçant, où sont tes clients&nbsp;?",
+ "total": 4,
+ "color": "#38BDF8",
+ "ep": 2,
+ "scenes": [
+  {
+   "type": "punch",
+   "t0": 0,
+   "t1": 3.1,
+   "bg": "dark",
+   "word": "COMBIEN&nbsp;?",
+   "wordSize": 170,
+   "wordColor": "#38BDF8",
+   "wordAt": 0,
+   "lines": [
+    {
+     "html": "Ta pub sur Pubwek, <span class=\"hl\">ça coûte combien</span>&nbsp;?",
+     "at": 0.95
+    }
+   ]
+  },
+  {
+   "type": "cards",
+   "t0": 3.1,
+   "t1": 10.3,
+   "bg": "dark",
+   "title": "Tu paies par vrai clic&nbsp;:",
+   "titleSize": 74,
+   "cards": [
+    {
+     "icon": "video",
+     "iconColor": "#0F172A",
+     "html": "Vidéo&nbsp;: 10&nbsp;F",
+     "sub": "par clic",
+     "bg": "#FBBF24",
+     "subColor": "#0F172A",
+     "top": 420,
+     "at": 1.8,
+     "slam": true,
+     "size": 80
+    },
+    {
+     "icon": "images",
+     "html": "Images&nbsp;: 5&nbsp;F",
+     "sub": "par image (25 max)",
+     "top": 720,
+     "at": 3.4,
+     "slam": true,
+     "size": 72
+    },
+    {
+     "icon": "text",
+     "html": "Texte&nbsp;: 5&nbsp;F",
+     "sub": "par clic · + frais de service",
+     "top": 1000,
+     "at": 4.6,
+     "slam": true,
+     "size": 72
+    }
+   ]
+  },
+  {
+   "type": "phone",
+   "t0": 10.3,
+   "t1": 15.6,
+   "title": "Le budget se calcule <span class=\"hl\">tout seul</span>",
+   "titleSize": 72,
+   "top": 600,
+   "ex": {
+    "at": 0.3
+   },
+   "shots": [
+    {
+     "img": "a_budget.png",
+     "rings": [
+      {
+       "at": 0.6,
+       "box": [
+        50,
+        150,
+        340,
+        210
+       ]
+      },
+      {
+       "at": 1.8,
+       "box": [
+        50,
+        318,
+        340,
+        377
+       ]
+      }
+     ]
+    }
+   ],
+   "box": {
+    "kicker": "EXEMPLE · 450 CLICS VIDÉO",
+    "html": "Budget : 4 995 F",
+    "at": 3.4,
+    "top": 1290
+   }
+  },
+  {
+   "type": "cards",
+   "t0": 15.6,
+   "t1": 22.1,
+   "bg": "blue",
+   "title": "Et surtout&nbsp;:",
+   "titleSize": 80,
+   "cards": [
+    {
+     "icon": "cross",
+     "html": "Faux clics jamais facturés",
+     "size": 52,
+     "top": 400,
+     "at": 0.5
+    },
+    {
+     "icon": "check",
+     "html": "Sans abonnement",
+     "size": 52,
+     "top": 660,
+     "at": 2.7
+    },
+    {
+     "icon": "shield",
+     "html": "Pub refusée&nbsp;? Remboursement possible",
+     "size": 48,
+     "top": 920,
+     "at": 3.65
+    }
+   ]
+  },
+  {
+   "type": "cta",
+   "t0": 22.1,
+   "t1": 27.3,
+   "kicker": "ÉPISODE SUIVANT →",
+   "next": "Lancer ta pub&nbsp;: <span class=\"hl\">étape par étape.</span>",
+   "nextAt": 0.35,
+   "logoAt": 1.3,
+   "urlAt": 1.6,
+   "typeAt": 1.8,
+   "follow": "Abonne-toi pour ne pas rater la suite",
+   "followAt": 3.0
+  }
+ ],
+ "cues": [
+  [
+   "impact",
+   0,
+   0.9,
+   0
+  ],
+  [
+   "clap",
+   0,
+   0.7,
+   0
+  ],
+  [
+   "pop",
+   0.95,
+   0.4,
+   0
+  ],
+  [
+   "whoosh",
+   3.05,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   3.25,
+   0.45,
+   0
+  ],
+  [
+   "impact",
+   4.9,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   4.9,
+   0.55,
+   0
+  ],
+  [
+   "impact",
+   6.5,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   6.5,
+   0.55,
+   0
+  ],
+  [
+   "impact",
+   7.7,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   7.7,
+   0.55,
+   0
+  ],
+  [
+   "whoosh",
+   10.25,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   10.45,
+   0.45,
+   0
+  ],
+  [
+   "pop",
+   10.9,
+   0.25,
+   0
+  ],
+  [
+   "pop",
+   12.1,
+   0.25,
+   0
+  ],
+  [
+   "impact",
+   13.7,
+   0.3,
+   0
+  ],
+  [
+   "success",
+   13.7,
+   0.5,
+   0
+  ],
+  [
+   "whoosh",
+   15.55,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   15.75,
+   0.45,
+   0
+  ],
+  [
+   "impact",
+   16.1,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   16.1,
+   0.55,
+   0
+  ],
+  [
+   "impact",
+   18.3,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   18.3,
+   0.55,
+   0
+  ],
+  [
+   "impact",
+   19.25,
+   0.35,
+   0
+  ],
+  [
+   "pop",
+   19.25,
+   0.55,
+   0
+  ],
+  [
+   "whoosh",
+   22.05,
+   0.3,
+   0
+  ],
+  [
+   "pop",
+   22.2,
+   0.45,
+   0
+  ],
+  [
+   "whoosh",
+   22.45,
+   0.25,
+   0
+  ],
+  [
+   "impact",
+   23.4,
+   0.4,
+   0
+  ],
+  [
+   "type",
+   23.9,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   23.98,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.06,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.14,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.22,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.3,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.38,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.46,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.54,
+   0.6,
+   0
+  ],
+  [
+   "type",
+   24.62,
+   0.6,
+   0
+  ],
+  [
+   "pop",
+   25.1,
+   0.35,
+   0
+  ]
+ ]
+}

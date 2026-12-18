@@ -267,13 +267,10 @@ payer_lien(dernier()[0])
 with app.app_context():
     c = db.session.get(Campaign, x["c"])
     c.status = c.admin_status = "rejete"
-    d = RefundRequest(campaign_id=c.id, user_id=x["u"], reason="r")
-    db.session.add(d)
     db.session.commit()
-    did = d.id
 admin = app.test_client()
 admin.post("/login", data={"email": os.environ["ADMIN_EMAIL"], "password": os.environ["ADMIN_PASSWORD"]})
-admin.post(f"/admin/remboursements/{did}/traiter")
+admin.post(f"/admin/campaign/{x['c']}/autoriser_remboursement")
 verifier("1 100 rendus, une seule fois", etat(x)["solde"] == 1100 and etat(x)["net"] == 0, etat(x))
 
 print("Parcours au hasard : 150 annonceurs")

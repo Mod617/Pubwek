@@ -2861,6 +2861,12 @@ def resoumettre_campagne(campaign_id):
         flash("Seule une campagne rejetée peut être corrigée et resoumise.", "warning")
         return redirect(url_for("mes_campagnes"))
 
+    # Une fois le remboursement activé, le montant est revenu sur le
+    # portefeuille : la campagne ne peut plus repartir sans être repayée.
+    if camp.refund_status:
+        flash("Le remboursement de cette campagne a été activé : elle ne peut plus être corrigée.", "warning")
+        return redirect(url_for("mes_campagnes"))
+
     from models import SystemConfig
     config = SystemConfig.get_config()
 
@@ -4059,7 +4065,7 @@ def reclamer_remboursement(campaign_id):
         flash("Accès refusé", "danger")
         return redirect(url_for("index"))
 
-    camp = db.session.get(Campaign, campaign_id)
+    camp = verrouiller_campagne(campaign_id)
     if not camp or camp.user_id != current_user.id:
         flash("Campagne introuvable.", "danger")
         return redirect(url_for("mes_campagnes"))
@@ -4089,6 +4095,33 @@ def reclamer_remboursement(campaign_id):
     clean_phone = bleach.clean(phone_number)
     clean_method = bleach.clean(payment_method)
     payment_info = f"Moyen : {clean_method} | Numéro : {clean_phone}"
+
+    # Le montant crédité à l'activation quitte le portefeuille : il est
+    # réservé pour le virement. Il y revient si l'admin refuse la demande.
+    # (Campagnes activées avant ce parcours : rien n'avait été crédité, donc
+    # rien n'est retiré.)
+    annonceur = verrouiller_compte(current_user.id)
+    montant = round(camp.total_cost or 0.0, 2)
+    mvts = mouvements_remboursement(annonceur.id, camp.id)
+    if mvts["refund_credit"] > 0:
+        a_retirer = round(montant - montant_reserve_pour_demande(annonceur.id, camp.id), 2)
+        if a_retirer > 0:
+            solde = round(annonceur.wallet_balance or 0.0, 2)
+            if solde < a_retirer:
+                flash(
+                    f"Votre portefeuille ne contient plus que {solde:,.0f} FCFA : le montant de ce remboursement "
+                    f"a déjà été utilisé ou retiré.".replace(",", " "),
+                    "warning",
+                )
+                return redirect(url_for("mes_campagnes"))
+            annonceur.wallet_balance = round(solde - a_retirer, 2)
+            db.session.add(WalletTransaction(
+                user_id=annonceur.id,
+                amount=-a_retirer,
+                balance_after=annonceur.wallet_balance,
+                transaction_type="refund_request",
+                description=_desc_demande_remboursement(camp.id),
+            ))
 
     refund_req = RefundRequest(
         campaign_id=camp.id,
@@ -5840,7 +5873,7 @@ def partager_campagne_admin(campaign_id):
 def autoriser_remboursement_admin(campaign_id):
     verifier_droits_admin("gerer_remboursements")
 
-    camp = db.session.get(Campaign, campaign_id)
+    camp = verrouiller_campagne(campaign_id)
     if not camp:
         flash("Campagne introuvable.", "danger")
         return redirect(url_for("admin_validate"))
@@ -5858,20 +5891,42 @@ def autoriser_remboursement_admin(campaign_id):
         flash("Seule une campagne rejetée peut faire l'objet d'une autorisation de remboursement.", "warning")
         return redirect(url_for("admin_validate"))
 
-    # Activation de la possibilité pour l'annonceur de demander son remboursement
-    camp.can_claim_refund = True
-    camp.refund_status = "available"  # 🆕 démarre le parcours dédié remboursement
+    # Un double-clic ou deux admins en même temps ne créditent qu'une fois :
+    # la campagne est verrouillée ci-dessus et son parcours déjà démarré bloque.
+    if camp.refund_status:
+        flash("Le remboursement de cette campagne a déjà été activé.", "info")
+        return redirect(url_for("admin_validate"))
 
-    # Notification interne pour l'annonceur
-    annonceur = db.session.get(User, camp.user_id)
-    if annonceur:
-        envoyer_notification(
-            annonceur,
-            "Remboursement disponible",
-            f"L'administration a activé l'option de remboursement pour votre campagne #{camp.id}. Vous pouvez désormais soumettre vos coordonnées.",
-            category="info",
-            link=url_for("mes_campagnes"),
-        )
+    annonceur = verrouiller_compte(camp.user_id)
+    if not annonceur:
+        flash("Compte de l'annonceur introuvable.", "danger")
+        return redirect(url_for("admin_validate"))
+
+    # Le montant payé revient sur le portefeuille de l'annonceur dès
+    # l'activation (une seule fois par campagne).
+    montant = round(camp.total_cost or 0.0, 2)
+    montant_affiche = f"{montant:,.0f}".replace(",", " ")
+    if mouvements_remboursement(annonceur.id, camp.id)["refund_credit"] <= 0 and montant > 0:
+        annonceur.wallet_balance = round((annonceur.wallet_balance or 0.0) + montant, 2)
+        db.session.add(WalletTransaction(
+            user_id=annonceur.id,
+            amount=montant,
+            balance_after=annonceur.wallet_balance,
+            transaction_type="refund_credit",
+            description=_desc_credit_remboursement(camp.id),
+        ))
+
+    camp.can_claim_refund = True
+    camp.refund_status = "available"
+
+    envoyer_notification(
+        annonceur,
+        "Remboursement disponible",
+        f"Les {montant_affiche} FCFA de votre campagne #{camp.id} ont été remis sur votre portefeuille Pubwek. "
+        f"Vous pouvez demander leur virement vers votre Mobile Money.",
+        category="info",
+        link=url_for("mes_campagnes"),
+    )
 
     db.session.commit()
 
@@ -5880,9 +5935,67 @@ def autoriser_remboursement_admin(campaign_id):
         campaign_id, current_user.id
     )
 
-    flash(f"L'option de remboursement a été activée avec succès pour l'annonceur sur la campagne #{camp.id}.", "success")
+    flash(f"Remboursement activé : {montant_affiche} FCFA crédités sur le portefeuille de l'annonceur (campagne #{camp.id}).", "success")
     return redirect(url_for("admin_validate"))
 
+
+
+# =====================================================================
+# PARCOURS DU REMBOURSEMENT D'UNE CAMPAGNE REJETÉE, SUR LE PORTEFEUILLE
+#   1. l'admin active le remboursement  -> + montant (refund_credit)
+#   2. l'annonceur demande le virement  -> - montant (refund_request)
+#   3a. l'admin valide (virement fait)  -> rien ne bouge
+#   3b. l'admin refuse la demande       -> + montant (refund_request_returned)
+# Chaque mouvement porte une description exacte propre à la campagne : c'est
+# ce qui permet de retrouver, pour une campagne, ce qui a été crédité,
+# réservé ou rendu (pas de confusion entre #12 et #120).
+# =====================================================================
+def _desc_credit_remboursement(campaign_id):
+    return f"Remboursement de la campagne #{campaign_id} crédité sur le portefeuille"
+
+
+def _desc_demande_remboursement(campaign_id):
+    return f"Demande de remboursement de la campagne #{campaign_id} vers Mobile Money"
+
+
+def _desc_demande_rendue(campaign_id):
+    return f"Demande de remboursement de la campagne #{campaign_id} refusée : montant rendu"
+
+
+def _desc_annulation_remboursement(campaign_id):
+    return f"Annulation du crédit de remboursement de la campagne #{campaign_id} (déjà remboursée par virement)"
+
+
+def mouvements_remboursement(user_id, campaign_id):
+    """Total des mouvements de portefeuille liés au remboursement de cette
+    campagne, par type."""
+    descriptions = {
+        "refund_credit": _desc_credit_remboursement(campaign_id),
+        "refund_request": _desc_demande_remboursement(campaign_id),
+        "refund_request_returned": _desc_demande_rendue(campaign_id),
+        "refund_credit_cancelled": _desc_annulation_remboursement(campaign_id),
+    }
+    totaux = {}
+    for type_, desc in descriptions.items():
+        totaux[type_] = round(sum(
+            t.amount for t in WalletTransaction.query.filter_by(
+                user_id=user_id, transaction_type=type_, description=desc)
+        ), 2)
+    return totaux
+
+
+def montant_reserve_pour_demande(user_id, campaign_id):
+    """Somme retirée du portefeuille par les demandes et pas encore rendue."""
+    m = mouvements_remboursement(user_id, campaign_id)
+    return round(max(0.0, -m["refund_request"] - m["refund_request_returned"]), 2)
+
+
+def credit_remboursement_actif(demande):
+    """Pour une demande déjà payée par virement : ce qui reste en trop sur le
+    portefeuille (ancien double remboursement). 0 si tout est en ordre."""
+    if not demande.campaign_id:
+        return 0.0
+    return round(max(0.0, sum(mouvements_remboursement(demande.user_id, demande.campaign_id).values())), 2)
 
 
 # ==========================================
@@ -5902,6 +6015,11 @@ def admin_remboursements():
 
     en_attente = [d for d in demandes if d.status == "pending"]
     traitees = [d for d in demandes if d.status != "pending"]
+    for d in traitees:
+        # Montant crédité sur le portefeuille pour ce remboursement et pas
+        # encore annulé : permet de rattraper les remboursements payés deux
+        # fois (virement manuel + crédit automatique de l'ancienne version).
+        d.credit_portefeuille = credit_remboursement_actif(d) if d.status == "processed" else 0.0
 
     return render_template(
         "admin_remboursements.html",
@@ -5934,33 +6052,29 @@ def traiter_remboursement(refund_id):
         return redirect(url_for("admin_remboursements"))
 
     montant_rembourse = camp.total_cost
+    montant_affiche = f"{montant_rembourse:,.0f}".replace(",", " ")
 
-    # =====================================================================
-    # 🆕 Crédit automatique du portefeuille — plus de virement manuel ni de
-    # preuve à uploader. Verrou sur la ligne utilisateur (même principe que
-    # demander_retrait) : un double-clic ou deux workers simultanés ne
-    # doivent jamais créditer deux fois le même remboursement.
-    # =====================================================================
-    annonceur = verrouiller_compte(demande.user_id)
+    # 🐞 FIX : valider = « le virement est fait ». Le portefeuille ne bouge
+    # PAS : le montant en est déjà sorti au moment de la demande. Avant, il
+    # était crédité ici, ce qui remboursait l'annonceur deux fois.
+    annonceur = db.session.get(User, demande.user_id)
     if not annonceur:
         flash("Compte de l'annonceur introuvable.", "danger")
         return redirect(url_for("admin_remboursements"))
 
-    annonceur.wallet_balance = (annonceur.wallet_balance or 0.0) + montant_rembourse
-
-    db.session.add(WalletTransaction(
-        user_id=annonceur.id,
-        amount=montant_rembourse,
-        balance_after=annonceur.wallet_balance,
-        transaction_type="refund_credit",
-        description=f"Remboursement de la campagne #{camp.id} crédité sur le portefeuille"
-    ))
-
     note = request.form.get("admin_note", "").strip()
-    demande.status = "processed"
-    demande.admin_notes = bleach.clean(note) if note else (
-        f"{montant_rembourse:,.0f} FCFA crédités sur le portefeuille Pubwek de l'annonceur."
+    note = bleach.clean(note) if note else ""
+    note_defaut = (
+        f"{montant_affiche} FCFA envoyés par virement vers "
+        f"{demande.payment_method_details or 'les coordonnées fournies'}."
     )
+    message_annonceur = (
+        f"Le remboursement de {montant_affiche} FCFA pour votre campagne #{camp.id} "
+        f"vous a été envoyé par virement vers {demande.payment_method_details or 'vos coordonnées'}."
+    )
+
+    demande.status = "processed"
+    demande.admin_notes = f"{note_defaut} {note}".strip() if note else note_defaut
     demande.updated_at = datetime.utcnow()
 
     # Répercussion sur la campagne : message affiché en vert sur mes_campagnes.html
@@ -5970,12 +6084,8 @@ def traiter_remboursement(refund_id):
 
     envoyer_notification(
         annonceur,
-        "Remboursement crédité",
-        (
-            f"Le remboursement de {montant_rembourse:,.0f} FCFA pour votre campagne #{camp.id} "
-            f"a été crédité sur votre portefeuille Pubwek. Vous pouvez l'utiliser pour lancer une "
-            f"nouvelle campagne ou demander un retrait vers votre Mobile Money."
-        ),
+        "Remboursement effectué",
+        message_annonceur,
         category="success",
         link=url_for("mes_campagnes"),
         push_async=True,
@@ -5983,10 +6093,71 @@ def traiter_remboursement(refund_id):
     db.session.commit()
 
     logger.info(
-        "[REMBOURSEMENT] Demande #%d créditée sur le portefeuille de l'annonceur id=%d (montant=%.2f) par admin id=%d",
+        "[REMBOURSEMENT] Demande #%d payée par virement pour l'annonceur id=%d (montant=%.2f) par admin id=%d",
         refund_id, annonceur.id, montant_rembourse, current_user.id
     )
-    flash(f"Remboursement #{demande.id} : {montant_rembourse:,.0f} FCFA crédités sur le portefeuille de l'annonceur.", "success")
+    flash(f"Remboursement #{demande.id} : {note_defaut}", "success")
+    return redirect(url_for("admin_remboursements"))
+
+
+# ==========================================
+# 🐞 ROUTE ADMIN : ANNULER LE CRÉDIT PORTEFEUILLE D'UN REMBOURSEMENT
+# DÉJÀ PAYÉ PAR VIREMENT (rattrapage des doubles remboursements)
+# ==========================================
+@app.route("/admin/remboursements/<int:refund_id>/annuler_credit", methods=["POST"])
+@login_required
+@limiter.limit("60 per hour")
+def annuler_credit_remboursement(refund_id):
+    verifier_droits_admin("gerer_remboursements")
+
+    demande = verrouiller(RefundRequest, refund_id)
+    if not demande or demande.status != "processed":
+        flash("Seul un remboursement déjà traité peut être corrigé.", "warning")
+        return redirect(url_for("admin_remboursements"))
+
+    annonceur = verrouiller_compte(demande.user_id)
+    if not annonceur:
+        flash("Compte de l'annonceur introuvable.", "danger")
+        return redirect(url_for("admin_remboursements"))
+
+    montant = credit_remboursement_actif(demande)
+    if montant <= 0:
+        flash("Aucun crédit de portefeuille à annuler pour ce remboursement.", "info")
+        return redirect(url_for("admin_remboursements"))
+
+    solde = round(annonceur.wallet_balance or 0.0, 2)
+    if solde < montant:
+        montant_affiche = f"{montant:,.0f}".replace(",", " ")
+        solde_affiche = f"{solde:,.0f}".replace(",", " ")
+        flash(
+            f"Impossible d'annuler : {montant_affiche} FCFA à retirer mais le portefeuille "
+            f"ne contient que {solde_affiche} FCFA (somme déjà dépensée ou retirée).",
+            "danger",
+        )
+        return redirect(url_for("admin_remboursements"))
+
+    annonceur.wallet_balance = round(solde - montant, 2)
+    db.session.add(WalletTransaction(
+        user_id=annonceur.id,
+        amount=-montant,
+        balance_after=annonceur.wallet_balance,
+        transaction_type="refund_credit_cancelled",
+        description=_desc_annulation_remboursement(demande.campaign_id),
+    ))
+    montant_affiche = f"{montant:,.0f}".replace(",", " ")
+    note = f"{montant_affiche} FCFA envoyés par virement (crédit portefeuille en double annulé)."
+    demande.admin_notes = note
+    demande.updated_at = datetime.utcnow()
+    camp = db.session.get(Campaign, demande.campaign_id)
+    if camp:
+        camp.refund_processed_note = note
+    db.session.commit()
+
+    logger.warning(
+        "[REMBOURSEMENT] Crédit en double annulé : demande #%d, user_id=%d, montant=%.2f, admin id=%d",
+        refund_id, annonceur.id, montant, current_user.id,
+    )
+    flash(f"{montant_affiche} FCFA retirés du portefeuille de {annonceur.email} : le remboursement n'est plus compté deux fois.", "success")
     return redirect(url_for("admin_remboursements"))
 
 
@@ -6002,7 +6173,7 @@ def traiter_remboursement(refund_id):
 def refuser_remboursement(refund_id):
     verifier_droits_admin("gerer_remboursements")
 
-    demande = db.session.get(RefundRequest, refund_id)
+    demande = verrouiller(RefundRequest, refund_id)
     if not demande:
         flash("Demande de remboursement introuvable.", "danger")
         return redirect(url_for("admin_remboursements"))
@@ -6034,14 +6205,27 @@ def refuser_remboursement(refund_id):
         camp.refund_status = "rejected"
         camp.refund_rejection_reason = bleach.clean(motif)
 
-    annonceur = db.session.get(User, demande.user_id)
+    # L'argent retiré du portefeuille au moment de la demande y revient.
+    annonceur = verrouiller_compte(demande.user_id)
+    rendu = montant_reserve_pour_demande(demande.user_id, demande.campaign_id) if annonceur else 0.0
+    if rendu > 0:
+        annonceur.wallet_balance = round((annonceur.wallet_balance or 0.0) + rendu, 2)
+        db.session.add(WalletTransaction(
+            user_id=annonceur.id,
+            amount=rendu,
+            balance_after=annonceur.wallet_balance,
+            transaction_type="refund_request_returned",
+            description=_desc_demande_rendue(demande.campaign_id),
+        ))
     if annonceur:
         envoyer_notification(
             annonceur,
             "Demande de remboursement refusée",
             (
                 f"Votre demande de remboursement pour la campagne #{demande.campaign_id} a été refusée. "
-                f"Motif : {motif}. Merci de corriger vos coordonnées et de renvoyer votre demande."
+                f"Motif : {motif}. "
+                + (f"Les {rendu:,.0f} FCFA sont revenus sur votre portefeuille. ".replace(",", " ") if rendu > 0 else "")
+                + "Corrigez vos coordonnées et renvoyez votre demande."
             ),
             category="warning",
             link=url_for("mes_campagnes"),
@@ -7899,6 +8083,11 @@ def admin_retraits():
 
     en_attente = [d for d in demandes if d.status == "pending"]
     traitees = [d for d in demandes if d.status != "pending"]
+    for d in traitees:
+        # Montant crédité sur le portefeuille pour ce remboursement et pas
+        # encore annulé : permet de rattraper les remboursements payés deux
+        # fois (virement manuel + crédit automatique de l'ancienne version).
+        d.credit_portefeuille = credit_remboursement_actif(d) if d.status == "processed" else 0.0
 
     return render_template(
         "admin_retraits.html",
@@ -9583,6 +9772,11 @@ def admin_suppressions_compte():
 
     en_attente = [d for d in demandes if d.status == "pending"]
     traitees = [d for d in demandes if d.status != "pending"]
+    for d in traitees:
+        # Montant crédité sur le portefeuille pour ce remboursement et pas
+        # encore annulé : permet de rattraper les remboursements payés deux
+        # fois (virement manuel + crédit automatique de l'ancienne version).
+        d.credit_portefeuille = credit_remboursement_actif(d) if d.status == "processed" else 0.0
 
     return render_template(
         "admin_suppressions_compte.html",

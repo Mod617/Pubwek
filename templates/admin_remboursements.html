@@ -91,8 +91,11 @@
 
         <div class="pw-modal-body">
           <p class="font-caption text-caption text-on-surface-variant">
-            À confirmer uniquement après avoir effectué le virement manuel vers
+            À confirmer uniquement après avoir envoyé
+            <strong class="text-slate-midnight">{{ "{:,.0f}".format(d.campaign.total_cost or 0).replace(",", " ") if d.campaign else "-" }} FCFA</strong>
+            par virement vers
             <strong class="text-slate-midnight">{{ d.payment_method_details or "les coordonnées fournies" }}</strong>.
+            Le montant a déjà quitté son portefeuille au moment de la demande : rien n'y sera ajouté.
           </p>
           <div>
             <label class="pw-label">Note (optionnelle)</label>
@@ -103,7 +106,7 @@
 
         <div class="pw-modal-foot">
           <button type="button" class="pw-btn pw-btn-sm pw-btn-neutral pw-modal-close">Annuler</button>
-          <button type="submit" class="pw-btn pw-btn-sm pw-btn-primary">Confirmer le paiement</button>
+          <button type="submit" class="pw-btn pw-btn-sm pw-btn-primary">Virement effectué</button>
         </div>
       </form>
     </div>
@@ -171,7 +174,19 @@
               <span class="pw-chip pw-chip-neutral">{{ d.status }}</span>
             {% endif %}
           </td>
-          <td class="font-caption text-caption text-on-surface-variant">{{ d.admin_notes or "-" }}</td>
+          <td class="font-caption text-caption text-on-surface-variant">
+            {{ d.admin_notes or "-" }}
+            {% if d.credit_portefeuille %}
+            <form action="{{ url_for('annuler_credit_remboursement', refund_id=d.id) }}" method="POST" class="mt-1"
+                  onsubmit="return confirm('Retirer {{ '{:,.0f}'.format(d.credit_portefeuille).replace(',', ' ') }} FCFA du portefeuille de cet annonceur ? À faire seulement si vous lui avez déjà envoyé l\'argent par virement.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <p class="text-error">{{ "{:,.0f}".format(d.credit_portefeuille).replace(",", " ") }} FCFA aussi crédités sur son portefeuille.</p>
+              <button type="submit" class="pw-btn pw-btn-sm pw-btn-neutral !text-error !py-1 !text-[12px] mt-0.5">
+                Déjà payé par virement : retirer du portefeuille
+              </button>
+            </form>
+            {% endif %}
+          </td>
           <td class="font-caption text-caption text-on-surface-variant whitespace-nowrap">
             {{ d.updated_at | heure_locale if d.updated_at else "-" }}
           </td>

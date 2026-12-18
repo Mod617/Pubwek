@@ -61,9 +61,9 @@
 </div>
 <!-- Headline -->
 <h1 class="font-display-hero text-display-hero-mobile md:text-display-hero text-slate-night tracking-tight leading-[1.08]">
-            Transformez chaque statut WhatsApp en
-            <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-primary via-brand-bright to-brand-deep">machine à vendre</span>
-            et générez des revenus.
+            Faites connaître votre commerce sur les
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-primary via-brand-bright to-brand-deep">statuts WhatsApp</span>
+            du Bénin et générez des revenus.
           </h1>
 <!-- Subtitle -->
 <p class="font-body-xl text-body-xl text-on-surface-variant max-w-2xl">
@@ -97,7 +97,7 @@
             </span>
 </div>
 <!-- Bandeau de reassurance : ce que la plateforme garantit, sans chiffre invendable -->
-<div class="p-space-md rounded-2xl bg-surface-container-lowest/80 backdrop-blur-md shadow-sm flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm"><div class="flex -space-x-2 overflow-hidden shrink-0"><div class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest bg-brand-light flex items-center justify-center font-bold text-brand-deep text-[11px]">RD</div><div class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest bg-amber-soft flex items-center justify-center font-bold text-secondary text-[11px]">IS</div><div class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest bg-surface-container-highest flex items-center justify-center font-bold text-slate-midnight text-[11px]">LM</div></div><div><p class="font-body-sm text-body-sm font-semibold text-slate-midnight">Des commerces et des partageurs d’ici, pas des profils anonymes</p><p class="font-caption text-caption text-on-surface-variant">Chaque partageur est vérifié par son numéro WhatsApp avant sa première publication</p></div></div><div class="hidden sm:block text-right shrink-0"><div class="font-label-numeric-md text-label-numeric-md text-brand-deep font-bold">Dès {{ config.minimum_withdrawal_amount | int }} FCFA</div><p class="font-caption text-caption text-on-surface-variant">Retrait Mobile Money</p></div></div>
+<div class="p-space-md rounded-2xl bg-surface-container-lowest/80 backdrop-blur-md shadow-sm flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm"><div class="flex -space-x-2 overflow-hidden shrink-0"><img src="{{ url_for('static', filename='images/avatars/partageur.svg') }}" alt="" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest"><img src="{{ url_for('static', filename='images/avatars/annonceur.svg') }}" alt="" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest"><img src="{{ url_for('static', filename='images/avatars/partageur.svg') }}" alt="" class="inline-block h-8 w-8 rounded-full ring-2 ring-surface-container-lowest"></div><div><p class="font-body-sm text-body-sm font-semibold text-slate-midnight">Des commerces et des partageurs d’ici, pas des profils anonymes</p><p class="font-caption text-caption text-on-surface-variant">Chaque partageur est vérifié par son numéro WhatsApp avant sa première publication</p></div></div><div class="hidden sm:block text-right shrink-0"><div class="font-label-numeric-md text-label-numeric-md text-brand-deep font-bold">Dès {{ config.minimum_withdrawal_amount | int }} FCFA</div><p class="font-caption text-caption text-on-surface-variant">Retrait Mobile Money</p></div></div>
 </div>
 <!-- Colonne droite : maquette de telephone.
      Tout est en CSS, aucune image de cadre : chassis metal (degrade a bandes
@@ -283,7 +283,7 @@
 </div>
 <!-- Deux reperes seulement autour du telephone : au-dela, ils se
      marchent dessus et repetent la bande de chiffres qui suit. -->
-<div class="hidden md:flex absolute -top-1 -left-8 lg:-left-14 z-30 items-center gap-2 px-3 py-1.5 rounded-xl bg-white/95 backdrop-blur-md border border-outline-variant/30 shadow-lg shadow-slate-midnight/5 hover:scale-105 transition-all duration-300 pointer-events-auto"><div class="w-8 h-8 rounded-lg bg-brand-light text-brand-primary flex items-center justify-center shrink-0 shadow-sm"><span class="material-symbols-outlined text-[17px]">link</span></div><div class="text-left"><div class="text-[11px] font-bold text-slate-midnight leading-tight">Un lien par partageur</div><p class="text-[9px] text-on-surface-variant font-medium leading-tight mt-0.5">Chaque clic sait d’où il vient</p></div></div>
+<div class="hidden md:flex absolute -top-1 -left-8 lg:-left-14 z-30 items-center gap-2 px-3 py-1.5 rounded-xl bg-white/95 backdrop-blur-md border border-outline-variant/30 shadow-lg shadow-slate-midnight/5 hover:scale-105 transition-all duration-300 pointer-events-auto"><div class="w-8 h-8 rounded-lg bg-brand-light text-brand-primary flex items-center justify-center shrink-0 shadow-sm"><span class="material-symbols-outlined text-[17px]">link</span></div><div class="text-left"><div class="text-[11px] font-bold text-slate-midnight leading-tight">Un lien par partageur</div><p class="text-[9px] text-on-surface-variant font-medium leading-tight mt-0.5">Vous voyez les clics de chaque partageur</p></div></div>
 <div class="hidden md:flex absolute bottom-10 -right-5 lg:-right-12 z-30 items-center gap-2 px-3 py-1.5 rounded-xl bg-white/95 backdrop-blur-md border border-outline-variant/30 shadow-lg shadow-slate-midnight/5 hover:scale-105 transition-all duration-300 pointer-events-auto"><div class="w-8 h-8 rounded-lg bg-amber-soft text-secondary flex items-center justify-center shrink-0 shadow-sm"><span class="material-symbols-outlined text-[17px]">bolt</span></div><div class="text-left"><div class="text-[11px] font-bold text-slate-midnight leading-tight">Retrait dès 500 FCFA</div><p class="text-[9px] text-on-surface-variant font-medium leading-tight mt-0.5">MTN MoMo, Moov ou Celtiis</p></div></div></div>
 </div>
 </section><!-- SECTION 2 : LES CHIFFRES QUI ENGAGENT PUBWEK
@@ -404,7 +404,7 @@ Voir ce que &ccedil;a peut rapporter
 </div>
 
 <p class="mt-space-md text-center font-caption text-caption text-on-surface-variant">
-Vous pouvez tenir les deux r&ocirc;les avec deux comptes distincts.
+Vous pouvez &ecirc;tre annonceur et partageur avec le m&ecirc;me compte.
 </p>
 
 </div>

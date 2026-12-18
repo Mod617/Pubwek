@@ -194,6 +194,12 @@
               <span class="pw-chip pw-chip-warning"><span class="material-symbols-outlined text-[14px]">restore</span> Retrait recrédité</span>
             {% elif m.transaction_type == "refund_credit" %}
               <span class="pw-chip pw-chip-warning"><span class="material-symbols-outlined text-[14px]">savings</span> Remboursement campagne</span>
+            {% elif m.transaction_type == "refund_request" %}
+              <span class="pw-chip pw-chip-neutral"><span class="material-symbols-outlined text-[14px]">payments</span> Remboursement vers Mobile Money</span>
+            {% elif m.transaction_type == "refund_request_returned" %}
+              <span class="pw-chip pw-chip-warning"><span class="material-symbols-outlined text-[14px]">restore</span> Demande de remboursement refusée</span>
+            {% elif m.transaction_type == "refund_credit_cancelled" %}
+              <span class="pw-chip pw-chip-danger"><span class="material-symbols-outlined text-[14px]">undo</span> Remboursement déjà versé par virement</span>
             {% elif m.transaction_type == "click_reward_cancelled" %}
               <span class="pw-chip pw-chip-danger"><span class="material-symbols-outlined text-[14px]">block</span> Clics annulés</span>
             {% elif m.transaction_type == "campaign_payment" %}

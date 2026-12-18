@@ -33,7 +33,7 @@ Voir tout le classement <span class="material-symbols-outlined text-[18px]">arro
            {{ 'bg-amber-soft/60 border-amber-vibrant/40' if l.rang == 1 else 'bg-canvas-cream border-outline-variant/30' }}">
 <span class="w-8 h-8 shrink-0 rounded-full text-white font-headline-md text-[14px] font-extrabold flex items-center justify-center
              {{ 'bg-amber-rich' if l.rang == 1 else ('bg-[#64748B]' if l.rang == 2 else 'bg-[#9A3412]') }}">{{ l.rang }}</span>
-<span class="w-11 h-11 shrink-0 rounded-full text-white font-headline-md text-[17px] font-extrabold hidden sm:flex items-center justify-center shadow-sm" style="background-color: {{ l.teinte }}" aria-hidden="true">{{ l.initiale }}</span>
+<img src="{{ url_for('static', filename='images/avatars/partageur.svg') }}" alt="" class="w-11 h-11 shrink-0 rounded-full hidden sm:block">
 <span class="flex-1 min-w-0">
 <span class="block font-headline-md text-body-md font-bold text-slate-midnight truncate">{{ l.nom }}</span>
 <span class="block font-caption text-caption text-on-surface-variant truncate">{{ l.commune or 'Bénin' }}</span>

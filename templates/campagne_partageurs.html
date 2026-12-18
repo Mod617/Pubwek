@@ -168,7 +168,7 @@
           <tr>
             <td>
               <span class="flex items-center gap-space-xs">
-                <span class="w-7 h-7 shrink-0 rounded-full bg-brand-light text-brand-deep font-headline-md text-[13px] font-bold flex items-center justify-center uppercase"><span class="material-symbols-outlined text-[16px]">person</span></span>
+                <img src="{{ url_for('static', filename='images/avatars/partageur.svg') }}" alt="" class="w-8 h-8 shrink-0 rounded-full">
                 <span class="min-w-0">
                   <span class="block font-semibold text-slate-midnight whitespace-nowrap">{{ p.pseudo }}</span>
                   {% if p.ancien %}<span class="block whitespace-nowrap font-caption text-[11px] text-on-surface-variant">avant : {{ p.ancien }}</span>{% endif %}
@@ -214,7 +214,7 @@
       {% for p in partageurs %}
       <div class="pw-tile">
         <div class="flex items-center gap-space-xs">
-          <span class="w-8 h-8 shrink-0 rounded-full bg-brand-light text-brand-deep font-headline-md text-[14px] font-bold flex items-center justify-center uppercase"><span class="material-symbols-outlined text-[16px]">person</span></span>
+          <img src="{{ url_for('static', filename='images/avatars/partageur.svg') }}" alt="" class="w-10 h-10 shrink-0 rounded-full">
           <span><strong class="block font-headline-md text-body-md text-slate-midnight">{{ p.pseudo }}</strong>{% if p.ancien %}<span class="block font-caption text-[11px] text-on-surface-variant">avant : {{ p.ancien }}</span>{% endif %}</span>
         </div>
         <dl class="mt-1.5 space-y-0.5 font-caption text-caption">

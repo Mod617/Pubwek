@@ -273,17 +273,15 @@ for _ in range(TOURS * 2):
 verifier("aucun clic payable oublié", oublis == 0, oublis)
 reglages()
 
-print("Le même remboursement traité quatre fois au même instant")
+print("Le même remboursement activé quatre fois au même instant")
 trop = 0
 for _ in range(TOURS):
     with app.app_context():
         a = compte("annonceur")
         c = campagne(a.id, total_cost=700, status="rejete", is_active=False, validated=False, admin_status="rejected")
-        d = RefundRequest(campaign_id=c.id, user_id=a.id, reason="r")
-        db.session.add(d)
         db.session.commit()
-        aid, did = a.id, d.id
-    ensemble([(lambda c: lambda: c.post(f"/admin/remboursements/{did}/traiter"))(c) for c in ad])
+        aid, cid = a.id, c.id
+    ensemble([(lambda c: lambda: c.post(f"/admin/campaign/{cid}/autoriser_remboursement"))(c) for c in ad])
     trop += abs(un("select wallet_balance from users where id=:u", u=aid) - 700) + abs(ecart(aid))
 verifier("700 FCFA rendus une seule fois", trop == 0, trop)
 

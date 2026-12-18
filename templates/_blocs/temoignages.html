@@ -55,9 +55,6 @@
 
 {% set temoignages = tous_les_temoignages if public == 'tous'
    else tous_les_temoignages | selectattr('public', 'equalto', public) | list %}
-{% set palettes = [('bg-brand-light', 'text-brand-deep'),
-                   ('bg-amber-soft', 'text-amber-rich'),
-                   ('bg-surface-container', 'text-slate-midnight')] %}
 
 <section class="py-space-xl md:py-space-2xl bg-background">
 <div class="max-w-6xl mx-auto px-margin">
@@ -85,11 +82,10 @@
 <div id="temoignagesPiste" role="group" aria-label="Témoignages"
      class="pw-piste-carrousel flex gap-space-lg overflow-x-auto snap-x snap-mandatory scroll-smooth pb-space-xs -mx-margin px-margin">
 {% for t in temoignages %}
-  {% set couleurs = palettes[loop.index0 % 3] %}
   <article class="pw-temoignage-carte snap-center shrink-0 w-[86%] sm:w-[48%] lg:w-[31.5%] bg-surface-container-lowest rounded-3xl p-space-lg border border-outline-variant/30 shadow-sm flex flex-col justify-between">
     <p class="font-body-md text-body-md text-slate-night leading-relaxed">&laquo;&nbsp;{{ t.texte }}&nbsp;&raquo;</p>
     <div class="pt-space-md mt-space-md border-t border-outline-variant/20 flex items-center gap-3">
-      <div class="w-11 h-11 rounded-full {{ couleurs[0] }} {{ couleurs[1] }} font-bold flex items-center justify-center text-sm shrink-0">{{ t.prenom[0] }}</div>
+      <img src="{{ url_for('static', filename='images/avatars/' ~ t.public ~ '.svg') }}" alt="" loading="lazy" class="w-11 h-11 rounded-full shrink-0">
       <div class="min-w-0">
         <div class="font-headline-sm text-body-sm font-bold text-slate-midnight">{{ t.prenom }}</div>
         <p class="font-caption text-caption text-on-surface-variant">{{ t.role }}</p>

@@ -11,7 +11,24 @@ VO = {
             patch=lambda sc: (sc[0]['lines'][0].update(at=.9),
                               [c.update(at=a) for c, a in zip(sc[1]['cards'], [1.4, 3.1, 4.4])],
                               [c.update(at=a) for c, a in zip(sc[2]['cards'], [1.5, 3.1, 4.6, 9.6])])),
+
+ # Voix rapide : la suite est coupée aux silences et chaque morceau posé sur sa scène.
+ 'A3': dict(suite=3.6, pieces=[[0, 3.6], [2.2, 7.24], [5.0, 11.36], [8.9, 15.37], [14.95, 21.34]],
+            starts=[0, 3.5, 7.3, 11.5, 15.5, 21.5], end=26.7,
+            patch=lambda sc: (sc[1]['taps'][0].update(at=2.2), sc[1]['toast'].update(at=2.5),
+                              sc[3].update(pops=[1.9, 2.2, 2.5, 2.9, 3.2]),
+                              sc[4].update(chips=EP.chips_at(EP.OPS, 2.0, .6)))),
 }
+
+def vo_filter(k):
+    """Filtre ffmpeg qui pose l'accroche à 0 s et les morceaux de la suite (entrée 1)."""
+    v = VO[k]; pieces = v.get('pieces') or [[0, v['suite']]]
+    parts = ['[0]aresample=48000[h]']; labels = ['[h]']
+    for i, (src, at) in enumerate(pieces):
+        nxt = pieces[i + 1][0] if i + 1 < len(pieces) else None
+        trim = f'atrim=start={src}' + (f':end={nxt}' if nxt else '')
+        parts.append(f'[1]{trim},asetpts=PTS-STARTPTS,aresample=48000,adelay={int(at * 1000)}[p{i}]'); labels.append(f'[p{i}]')
+    return ';'.join(parts + [''.join(labels) + f'amix=inputs={len(labels)}:normalize=0[o]'])
 
 def build(k):
     ep = json.loads(json.dumps(EP.E[k]))
